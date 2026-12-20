@@ -59,7 +59,7 @@ enchanted-library/
 └── .github/workflows/
 ```
 
-This is the target structure, not a claim that all folders or modules have already been migrated.
+The existing V3.0 implementation is currently preserved in its original working layout (`src/`, `assets/`, `docs/`, `tools/`, and `vendor/`) on the recovery branch. The modular `core/` and `subjects/` layout above is the next refactoring target; do not move or rewrite files until the V3.0 baseline is verified.
 
 ## Recovery baseline
 
@@ -70,18 +70,25 @@ The previous implementation was developed in:
 - Known source baseline commit: `97abea89d0a9df07b1c21d204e9745e5a6b2b5c0`
 - Known V3.0 interactive learning commit: `86bb2a169f8a12ccc990fe135eefbde2d7f9d27d`
 
-These are recovery references only. Before migration, inspect the current source branch, its later commits, and any uncommitted Codex workspace changes. Do not blindly reset or overwrite newer work.
+These are recovery references only. The V3.0 source and runtime assets have now been copied into the `recovery/science-v3-baseline` branch, without changing the NightGiant repository. The source baseline remains available at its original repository and commit for comparison. Do not blindly reset or overwrite newer work.
 
 ## Current status
 
 - [x] Public GitHub repository created.
-- [ ] Existing source and assets inventoried.
-- [ ] Verified implementation migrated from the old repository.
-- [ ] Confirmed Chinese and Mathematics covers restored to the user's approved designs.
-- [ ] Science 3D interactions recovered and regression-tested.
-- [ ] Independent preview deployment configured.
-- [ ] Desktop and iPhone Safari acceptance completed.
+- [x] Existing V3.0 source and runtime asset dependencies inventoried.
+- [x] V3.0 editable source, Three.js runtime, shared images, licensed media, guide, and build tooling migrated to `recovery/science-v3-baseline`.
+- [x] Clean GitHub Actions build of web and offline editions passed.
+- [ ] Migration PR merged into `main`.
+- [ ] Confirmed Grade 5 second-semester Chinese and Mathematics covers restored to the user's approved designs.
+- [ ] Science 3D interactions regression-tested on desktop and iPhone Safari.
+- [ ] GitHub Pages enabled and preview deployment completed.
 - [ ] Production release approved.
+
+Migration PR: [#1 — Recover and migrate Science Explorer V3.0](https://github.com/lindanda-1/enchanted-library/pull/1)
+
+Current recovery branch: `recovery/science-v3-baseline`.
+
+The GitHub Actions build passed. Preview deployment is not yet live because GitHub Pages has not been enabled in repository settings. The workflow is currently manual-only until Pages is configured.
 
 ## Development rule
 
