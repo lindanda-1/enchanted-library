@@ -1,8 +1,5 @@
 name: Build and preview Enchanted Library
 on:
-  push:
-    branches:
-      - "recovery/**"
   workflow_dispatch:
 permissions:
   contents: read
