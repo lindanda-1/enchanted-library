@@ -1,0 +1,217 @@
+#lab.micro{background:radial-gradient(ellipse at 26% 39%,#23443fde,#0c2325f9 55%,#07191b);color:#f4efde;touch-action:pan-y}
+#lab.micro>section,#lab.micro>footer,#lab:not(.micro) #bench{display:none}
+#bench{position:absolute;inset:0;overflow:auto;font:14px/1.45 system-ui,sans-serif;--gold:#f5c77c;--mist:#afc9c4;--line:#94ccc029}
+#bench *{box-sizing:border-box}
+#desk{margin:auto;max-width:1520px;min-height:100%;padding: max(16px,env(safe-area-inset-top)) 3vw max(12px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto 1fr auto;gap:16px}
+#deskTop,.flow,.line,#tray,#player{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#deskTop{border-bottom:1px solid var(--line);padding-bottom:14px}
+#deskTop b{font-size:19px;letter-spacing:2px}
+#bench small,#bench .dim{color:var(--mist);font-size:12px}
+#bench button,#bench a{font:inherit;padding:8px 14px;background:#ffffff08;border:1px solid var(--line);color:#e3eee6;text-decoration:none;border-radius:10px}
+#bench button:hover{border-color:#efc886}
+#bench button[aria-pressed=true]{background:#f9d195;color:#193436;border-color:transparent;font-weight:650}
+#layout{display:grid;grid-template-columns:26fr 44fr minmax(292px,30fr);gap:2vw;align-items:center}
+#modelBox,#observe,#knobs{min-width:0}
+#modelBox{align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#instrument{height:min(54vh,40vw);min-height:244px;touch-action:none;cursor:grab;background:radial-gradient(ellipse 46% 5% at 50% 92%,#0006,transparent)}
+#instrument:active,#lens:active{cursor:grabbing}
+#bench h2{font-size:21px;font-weight:600;margin:0 0 4px}
+#bench h3{font-size:15px;margin:0 0 5px}
+#lens{width:min(100%,54vh,610px);aspect-ratio:1;margin:27px auto;position:relative;isolation:isolate;border-radius:50%;background:#071619;box-shadow:0 0 0 4px #071617,0 0 0 6px #d6ab61,0 0 0 14px #112c2d,0 0 0 15px #79908a66,0 14px 45px #0007;touch-action:none;cursor:grab;overflow:hidden;clip-path:circle(50%);}
+#lensWrap{position:relative;isolation:isolate}
+#lensWrap:before{content:"";position:absolute;inset:-14px;margin:auto;width:min(100%,54vh,610px);aspect-ratio:1;box-shadow:0 0 0 4px #071617,0 0 0 6px #d6ab61,0 0 0 14px #112c2d,0 0 0 15px #79908a66,0 14px 45px #0007;border-radius:50%;pointer-events:none}
+#lens:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 24px #00151388;border-radius:50%}
+#film{position:absolute;pointer-events:none;max-width:none;left:0;top:0;transform-origin:0 0}
+#player{justify-content:center;margin:10px 0}
+#bench #player button{padding:6px 12px}
+#knobs{border-radius:20px;border:1px solid var(--line);background:#163333e6;padding:clamp(14px,1.7vw,28px);text-align:left}
+#bench hr{border:none;border-top:1px solid var(--line);margin:15px 0}
+#power{color:var(--gold);font:600 26px Georgia,serif}
+#obj{display:flex;gap:6px;margin:12px 0 6px}
+#obj button{flex:1;padding:8px 0}
+#obj button:before{content:"";display:inline-block;background:var(--c);height:10px;width:10px;margin-right:6px;border-radius:50%}
+#obj button:last-child{--c:#54a4f9}
+#bench .line{display:grid;grid-template-columns:3em 1fr 66px;gap:8px;margin-top:7px}
+#bench input{margin:0;width:100%;min-width:0;touch-action:none;height:29px;cursor:pointer}
+#bench output{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums;font-size:13px}
+#bench .line:has(:disabled){opacity:.53}
+#bench #reset{padding:4px 10px;font-size:12px}
+#focusHint{color:var(--gold);font-size:12px;min-height:20px;margin-top:6px}
+#tray{border-top:1px solid var(--line);padding-top:15px}
+#plates{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:1}
+#bench #plates button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px;font-weight:500}
+#plates img{border-radius:7px;width:clamp(42px,5vw,88px);height:44px;object-fit:cover}
+#plates span{display:block;font-size:11px;opacity:.79}
+#task{max-width:240px;text-align:left;padding-left:12px}
+#sourceBox{color:#f9f6e6;background:#163337;border:1px solid #668882;border-radius:18px;max-width:min(94vw,610px);max-height:87vh;text-align:left;padding:22px;line-height:1.6}
+#sourceBox::backdrop{background:#011314bf}
+#bench #sourceBox a{padding:0;color:var(--gold);text-decoration:underline;background:none;border:0}
+#sourceBox p{margin:10px 0}
+@media(max-width:940px){
+#desk{gap:10px}#layout{grid-template-columns:33fr 67fr;gap:12px 5vw}#knobs{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;padding:14px}#objSet{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}#obj{flex:1;margin:0}#objSet .flow{gap:10px}#knobs hr{display:none}
+#instrument{height:34vh;min-height:146px}#lens,#lensWrap:before{width:min(100%,34vh)}#task{display:none}#deskTop b{font-size:16px}
+}
+@media(max-width:600px){
+#desk{padding: max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+#bench{font-size:13px}#bench button{padding:7px 10px}
+#deskTop{padding-bottom:8px}#deskTop b{letter-spacing:0}
+#layout{grid-template-columns:31fr 69fr;gap:10px 6vw;padding-right:8px}
+#knobs{display:block;padding:11px 12px;margin-right:-8px}#objSet .flow>small,#objInfo,#modelBox h3,#xy,#plates span,#deskTop small{display:none}
+#instrument{height:25vh}#lens,#lensWrap:before{width:min(100%,28vh)}#lens{margin:19px auto}#bench h2{font-size:16px}#bench #player button{padding:5px 8px}#player{margin:4px 0;gap:5px}
+#bench #plates button{display:block;text-align:center;font-size:12px;padding:4px}#plates img{width:100%;height:32px;display:block;margin-bottom:3px}#plates{gap:6px}#tray{padding-top:8px}#bench .line{margin-top:2px}#power{font-size:22px}
+#obj{margin-left:10px}#focusHint{margin:0}#obj button{padding:6px 0}#illumination h3{display:none}#focusSet .flow{margin-top:6px}#bench h3{margin:0;font-size:13px}
+}
+@media(max-height:520px) and (min-width:601px){
+#desk{padding:7px 2vw;gap:6px}#deskTop{padding-bottom:5px}#layout{grid-template-columns:19fr 40fr minmax(242px,41fr);gap:2vw}#knobs{display:block;grid-column:auto;padding:8px 12px}#bench{font-size:12px}#bench .line{margin:0}#bench input{height:24px}#instrument{height:46vh}#lens,#lensWrap:before{width:min(100%,45vh)}#lens{margin:16px auto}#modelBox h3,#xy,#objInfo,#objSet small,#plates span,#illumination h3,#task{display:none}#obj{margin:3px 0}#obj button{padding:4px}#bench #plates button{padding:3px}#plates img{height:28px}#tray{padding-top:5px}#player{margin:0}#bench h2{font-size:15px}#bench button{padding:5px 9px}#knobs hr{display:none}
+}
+</style>
+<div id="bench"><div id="desk">
+<div id="deskTop"><button id="microBack">‹ 退回显微镜</button><div><b>目镜视野</b>　<small>03　/　实拍影像 · 模拟光学</small></div><button id="sources">影像来源</button></div>
+<div id="layout">
+<div id="modelBox"><h3>单目生物显微镜</h3><div id="instrument"></div><div class="dim">拖动旋转仪器<br>轻触物镜换挡<br>上下拨动手轮</div></div>
+<div id="observe"><h2 id="subject"></h2><div class="dim" id="caption"></div><div id="lensWrap"><div id="lens" tabindex="0" aria-label="拖动或使用方向键移动玻片"><video id="film" loop muted playsinline preload="auto" disablepictureinpicture></video></div></div>
+<div id="player"><button id="play">暂停</button><button id="slow">慢放 0.25×</button><button id="centerSlide">居中</button><button id="rawView">原片</button><button id="notebook">手记</button></div>
+<div class="dim"><span id="panHelp">拖动玻片，物像反向移动</span> <span id="xy"></span></div></div>
+<div id="knobs">
+<div id="objSet"><div class="flow"><div>目镜 10× <small> / 总倍率</small></div><b id="power"></b></div><div id="obj"><button style="--c:#e5624f">4×</button><button style="--c:#edc34d">10×</button><button>40×</button></div><small id="objInfo"></small></div>
+<hr><div id="focusSet"><div class="flow"><h3>调焦手轮</h3><button id="reset">复位</button></div>
+<label class="line">粗调<input id="coarse" type="range" min="-250" max="250" step="5"><output id="coarseVal"></output></label>
+<label class="line">细调<input id="fine" type="range" min="-25" max="25" step=".5"><output id="fineVal"></output></label>
+<div id="focusHint" aria-live="polite"></div></div>
+<hr><div id="illumination"><h3>透射照明</h3>
+<label class="line">光圈<input id="iris" type="range" min="10" max="100"><output id="irisVal"></output></label>
+<label class="line">灯光<input id="lamp" type="range" min="0" max="100"><output id="lampVal"></output></label></div>
+</div></div>
+<div id="tray"><div id="plates"></div><div id="task"></div></div>
+</div>
+<dialog id="sourceBox"><div class="flow"><h2>实拍影像与授权</h2><button id="closeSrc">关闭</button></div>
+<p>四段无声显微录像来自 Wikimedia Commons。保留原片时间顺序，循环播放。节选、转码、缩放、视野裁切和封面截帧沿用对应原片许可。</p><div id="credits"></div>
+<p>教学模拟采用固定 10× 目镜，物镜决定名义总倍率和视野变化。原片来自不同设备，未经统一标定。倍率、手轮位移和光圈为模拟读数，不能用于测量片中生物的真实大小。调焦改变画面清晰度，无法还原原片没有拍到的其他焦平面。</p></dialog></div>
+<style>
+body:has(.micro) #tip,body:has(.micro) #nav,body:has(.micro) header{visibility:hidden}
+#lab.micro{background:radial-gradient(ellipse at 22% 42%,#284c48f2,#112c2dfb 54%,#061819)}
+#bench #player{gap:5px}#bench #player button{padding:7px 9px}
+#bench #obj button{white-space:nowrap}
+#bench #player button,#deskTop button{white-space:nowrap}
+#bench.fullFrame #lens{clip-path:none;border-radius:8px;background:#07191b;cursor:default;box-shadow:0 0 0 1px #68858188}
+#bench.fullFrame #lens:after,#bench.fullFrame #lensWrap:before{display:none}
+#bench.fullFrame #film{width:100%!important;height:100%!important;object-fit:contain;transform:none!important;filter:none!important}
+#bench.fullFrame #centerSlide{display:none}
+#bench.fullFrame #knobs{opacity:.55}
+#bench.fullFrame #lens{aspect-ratio:1.2}
+@media(max-width:600px){
+#bench #player button{font-size:12px;padding:6px 5px}
+#bench #player{gap:3px}
+#deskTop b{font-size:15px}
+#bench #obj button{padding:7px 2px}
+#bench #obj button:before{margin-right:3px;width:7px;height:7px}
+#bench #objSet .flow{gap:2px}
+#bench #power{font-size:18px}
+#bench #player{flex-wrap:wrap}
+#bench #deskTop small{display:block;font-size:11px}
+#bench #deskTop b{margin-right:-1em}
+}
+@media(max-height:520px) and (min-width:601px){
+#bench #desk{gap:3px;padding:4px 2vw}
+#bench #obj button{padding:4px 0}
+#bench #lens,#bench #lensWrap:before{width:min(100%,40vh)}
+#bench #player button{padding:4px 7px}
+#bench #power{font-size:18px}
+#bench #objSet .flow{gap:4px}
+#bench #obj{gap:3px}
+#bench #obj button:before{margin-right:2px;width:7px;height:7px}
+}
+</style>
+<style>
+#lab.micro{background:transparent;touch-action:none;transition:none}
+#lab.micro>canvas{touch-action:none;cursor:grab}
+#lab.micro>canvas:active{cursor:grabbing}
+#lab.micro #bench{background:radial-gradient(ellipse at 36% 44%,#0c211e14 20%,#0b252548 63%,#05171291);visibility:hidden;pointer-events:none}
+#lab.micro.viewing #bench{visibility:visible;pointer-events:auto}
+#lab.micro #modelBox{display:none}
+#lab.micro #layout{grid-template-columns:minmax(0,1fr) minmax(294px,30%);gap:4vw}
+#lab.micro #desk{max-width:1350px}
+#lab.micro #deskTop{border:0;padding-bottom:0}
+#lab.micro #deskTop button,#lab.micro #player button,#lab.micro #plates button:not([aria-pressed=true]),#lab.micro #knobs{background:#0c2927db;backdrop-filter:blur(16px);box-shadow:0 4px 18px #19100020;border:1px solid #ffffed36}
+#lab.micro #plates button[aria-pressed=true]{background:#fff2d6;color:#173733}
+#lab.micro #tray{border:0;padding-top:0}
+#lab.micro #task{display:none}
+#lab.micro #observe,#lab.micro #deskTop>div{text-shadow:0 1px 5px #000b,0 0 14px #210f04b5}
+#lab.micro #deskTop small,#lab.micro #observe .dim{color:#fffbe7}
+#lab.micro #lens,#lab.micro #lensWrap:before{width:min(52vh,46vw,650px)}
+#lab.micro #lensWrap:before{box-shadow:0 0 0 5px #071310,0 0 0 7px #b68b45,0 0 0 13px #153133,0 0 0 17px #082323,0 0 0 19px #9a804c,0 8px 48px #0009}
+#lab.micro #lens{margin:29px auto}
+#lab.micro.flying #bench{visibility:visible;pointer-events:none}
+#lab.micro.flying #bench>*{pointer-events:none}
+#lab.micro.flying #observe{ text-shadow:none }
+#lab:not(.micro) #explore{display:none}
+#explore{position:absolute;inset:0;pointer-events:none;font:15px/1.55 system-ui,sans-serif}
+#explore>*{position:absolute}
+#lab #explore button{background:#fff8e9f5;color:#1a473d;box-shadow:0 4px 16px #331e0f2b;border:1px solid #fff9df8c;backdrop-filter:blur(12px);font-weight:600;pointer-events:auto;padding:10px 17px}
+#explore #putBack{top:max(18px,env(safe-area-inset-top));left:4vw}
+#explore #homeView{top:max(18px,env(safe-area-inset-top));right:4vw}
+#lab #explore #toEye{font-size:14px;white-space:nowrap;padding:9px 15px;background:#123e37f2;color:#fff8e5;transform:translateY(-50%)}
+#toEye:before{content:"";width:8px;height:8px;display:inline-block;border-radius:100%;margin-right:7px;background:#f6d18c;box-shadow:0 0 0 4px #d3b16733}
+#explore svg{inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 3px #0008)}
+#explore line{stroke:#fff7de;stroke-width:1.4}
+#explore circle{fill:#ffdd92;stroke:#173b35;stroke-width:1.4}
+#how{bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#123932eb;padding:11px 20px;white-space:nowrap;font-size:14px;border-radius:30px;box-shadow:0 4px 20px #341a1038}
+#partText{width:min(268px,78vw);padding:15px 19px 16px;background:#fff9eefa;color:#40574d;border:1px solid #fff6e6;border-radius:16px;text-align:left;box-shadow:0 6px 29px #3a1d0c36;pointer-events:auto}
+#partText b{color:#15483c;font-size:18px;display:block;margin-bottom:4px}
+#lab #partText #dismiss{position:absolute;top:7px;right:9px;padding:3px 9px;font-size:19px;background:none;box-shadow:none;border:none}
+#lab:not(.micro){background:transparent}
+#lab:not(.micro) section{background:#133d37eb;border-radius:24px;padding:8px}
+body:has(#lab:not([hidden])) :is(header,#hint,#tip,#nav){visibility:hidden}
+@media(max-width:940px) and (min-height:521px){
+#lab.micro #layout{grid-template-columns:100%;gap:10px;padding:0}
+#lab.micro #knobs{margin:0}
+#lab.micro #lens,#lab.micro #lensWrap:before{width:min(72vw,36vh)}
+#lab.micro #lens{margin:23px auto}
+#lab.micro #lensWrap:before{box-shadow:0 0 0 4px #071310,0 0 0 6px #b68b45,0 0 0 12px #153133,0 0 0 14px #071e1c,0 8px 32px #0009}
+#lab.micro #desk{gap:8px}
+#lab.micro #deskTop button{padding:6px 10px}
+#lab.micro #player button{padding:6px 9px}
+}
+@media(max-width:600px){
+#lab.micro #lens,#lab.micro #lensWrap:before{width:min(78vw,32vh)}
+#how{font-size:12px;bottom:max(24px,env(safe-area-inset-bottom));padding:10px 13px}
+#lab #explore #toEye{font-size:12px;padding:7px 10px}
+#lab #explore button{padding:9px 12px;font-size:13px}
+#partText{font-size:14px}
+}
+@media(max-height:520px) and (min-width:601px){
+#lab.micro #layout{grid-template-columns:minmax(0,1fr) minmax(256px,38%);gap:3vw}
+#lab.micro #lens,#lab.micro #lensWrap:before{width:min(39vw,40vh)}
+#lab.micro #lens{margin:18px auto}
+#lab.micro #lensWrap:before{box-shadow:0 0 0 4px #071310,0 0 0 6px #b68b45,0 0 0 11px #153133,0 6px 24px #0008}
+#lab.micro #desk{padding:5px 3vw}
+#how{bottom:9px;font-size:12px;padding:6px 15px}
+#lab #explore button{font-size:12px;padding:7px 12px}
+}
+</style>
+<div id="explore">
+<svg><g id="eyeLead"><line/><circle r="4"/></g><g id="partLead"><line/><circle r="5"/></g></svg>
+<button id="putBack">‹ 放回书页</button><button id="homeView">回到正面</button>
+<button id="toEye">目镜 · 靠近观察</button>
+<div id="partText" role="status" hidden><b id="partName"></b><span id="partRole"></span><button aria-label="关闭说明" id="dismiss">×</button></div>
+<div id="how">拖动旋转显微镜　·　轻触部件了解功能</div>
+</div>
+<style>
+#lab.micro.flying #bench{background:transparent}
+#lab.micro.flying #bench :is(#deskTop,#knobs,#tray,#subject,#caption,#player,#observe>.dim){opacity:var(--hud-fade)}
+#lab.micro.flying #lensWrap{opacity:var(--glass-fade)}
+#lab.micro.flying #lens,#lab.micro.flying #lensWrap:before{transform:scale(var(--lens-scale));transform-origin:center center}
+#lab.micro.flying #lensWrap:before{box-shadow:0 0 0 3px #103638}
+#lab.micro.viewing #bench{background:radial-gradient(ellipse at 36% 44%,#0c211e08 30%,#0b25252b 68%,#05171253)}
+</style>
+<style>
+@media(min-width:790px) and (max-width:940px) and (min-height:521px) and (max-height:760px){
+#lab.micro #layout{grid-template-columns:minmax(0,1fr) 298px;gap:3vw}
+#lab.micro #knobs{display:block;grid-column:auto}
+#lab.micro #objSet{display:block}
+#lab.micro #obj{margin:9px 0}
+#lab.micro #knobs hr{display:block;margin:10px 0}
+#lab.micro #lens,#lab.micro #lensWrap:before{width:min(49vh,42vw)}
+#lab.micro #desk{gap:6px}
+}
+</style>

@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">@@description@@<title>拾光书桌 · 语文 数学 科学</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#493420;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#fff}#room,#gl{position:fixed;inset:0;width:100%;height:100%}#room{background:url('data:image/png;base64,@@base64:images/room.png@@') center center/cover no-repeat;transform-origin:50% 80%;will-change:transform}#gl{touch-action:none;cursor:grab}#gl:active{cursor:grabbing}header{position:fixed;top:18px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 1px 8px #38210a;font-size:13px;letter-spacing:2px}header span{font-size:11px;letter-spacing:1px;opacity:.8}#hint{position:fixed;left:50%;top:12%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 12px #36230e;pointer-events:none;font-size:15px;letter-spacing:2px;transition:opacity .4s}#nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap;background:#fff9edec;border:1px solid #fff9;border-radius:30px;padding:6px;box-shadow:0 4px 22px #291a1550;color:#514637;font-size:12px}button{border:0;border-radius:22px;background:transparent;padding:10px 13px;color:#544737;font:inherit;cursor:pointer}button:hover{background:#e9e0d1}button:disabled{opacity:.36;cursor:default}#open{background:#3d6050;color:#fff}#count{min-width:55px;text-align:center}#err{position:fixed;top:45%;left:10%;right:10%;padding:18px;background:white;color:#332d24;border-radius:12px;display:none}#loading{position:fixed;top:40%;width:100%;text-align:center;text-shadow:0 2px 10px #000;pointer-events:none}@media(max-width:600px){header{left:12px;right:12px;font-size:10px}header span{font-size:9px}#nav{gap:2px}button{padding:10px 9px}#hint{font-size:12px;top:17%}}
+</style></head><body><style>
+#lab{position:fixed;inset:0;z-index:50;color:#fff8dc;background:radial-gradient(ellipse,#113333aa,#05191af7);transition:background-color .6s;touch-action:none;text-align:center}
+#lab canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#lab section,#lab footer{position:absolute;left:50%;transform:translateX(-50%);width:min(94%,620px);font:15px/1.6 sans-serif}
+#lab section{top:max(10px,env(safe-area-inset-top))}
+#lab footer{bottom:max(12px,env(safe-area-inset-bottom));background:#092727ee;border:1px solid #ffd49755;border-radius:18px;padding:10px;box-sizing:border-box}
+#lab button{color:#ffe4b4;background:#23504b;border:1px solid #ffe4b462;padding:8px 13px;border-radius:22px;font-size:14px}
+#lab input{accent-color:#ffc670;width:42%;vertical-align:middle;height:30px}
+#goal{color:#ffda92}#lab strong{font-size:19px;margin:0 10px}
+#readout{display:inline-block;min-width:82px}
+#tip{z-index:12;position:fixed;top:9%;width:100%;text-align:center;pointer-events:none;color:white;text-shadow:0 1px 5px black;font:15px sans-serif}
+@media(max-height:510px){#lab section{top:3px}#lab footer{bottom:2px;padding:2px}#lab section,#lab footer{font-size:12px}#lab button{padding:4px 8px}#tip{top:12%}}
+@media(max-width:550px){#nav button{padding:8px 6px;font-size:12px}#nav{gap:4px;width:max-content}#count{font-size:12px;min-width:0}}
+</style>
+<div id="tip"></div>
+<div id="lab" hidden>@@ui/atlas.html@@@@ui/onion.html@@<section><button id="back">‹ 回课本</button><strong id="lesson"></strong><button id="sample">换样本</button><div id="goal"></div></section>
+<footer><div id="guide"></div><label><span id="measure"></span> <input type="range" id="adjust"> <span id="readout"></span></label><div id="result"></div></footer><style>
+@@ui/microscope.html@@</div><script>/*@@vendor/THREE-LICENSE.txt@@*/
+@@vendor/three.min.js@@
+</script><div id="room"></div><canvas id="gl" aria-label="可交互三维课本"></canvas><header><svg viewBox="0 0 32 28" width="26" height="24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5Q9 3 16 9Q23 3 30 5V24Q22 22 16 26Q10 22 2 24Z M16 9V26 M16 1V5 M12 2L13 5 M20 2L19 5"/></svg><b id="brand">拾光书桌</b></header><div id="hint">轻触一本书，开始探索</div><div id="loading">正在准备课本…</div><div id="err"></div><div id="nav"><button id="open">打开课本</button><button id="prev" disabled>‹ 上一页</button><span id="count">封面</span><button id="next" disabled>下一页 ›</button><button id="sound">音效 开</button></div>
+@@ui/studio.html@@
+<script>
+@@engine.js@@@@art.js@@@@models.js@@@@illustrations.js@@@@optics.js@@@@microscope.js@@@@onion.js@@@@atlas.js@@@@activities.js@@@@shelf.js@@@@discover.js@@@@book.js@@</script></body></html>
