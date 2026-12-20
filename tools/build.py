@@ -57,7 +57,7 @@ def main():
     files = {"index.html": offline, "README.txt": GUIDE.read_bytes()}
     if not args.check:
         WEB.write_bytes(web)
-        ZIP.parent.mkdir(exist_ok=True)
+        ZIP.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(ZIP, "w") as z:
             for name, data in files.items():
                 z.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED)
