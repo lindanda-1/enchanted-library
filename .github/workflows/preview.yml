@@ -5,7 +5,7 @@ on:
       - "recovery/**"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -20,25 +20,12 @@ jobs:
     steps:
       - name: Checkout migration branch
         uses: actions/checkout@v4
-        with:
-          persist-credentials: true
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Import missing licensed microscopy clip
-        run: |
-          mkdir -p docs
-          curl --fail --location --retry 3 \
-            "https://raw.githubusercontent.com/lindanda-1/NightGiant-play/97abea89d0a9df07b1c21d204e9745e5a6b2b5c0/docs/onion.mp4" \
-            --output docs/onion.mp4
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/onion.mp4
-          if ! git diff --cached --quiet; then
-            git commit -m "assets: migrate licensed onion microscopy clip"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+      - name: Verify migrated microscopy media
+        run: test -s docs/onion.mp4
       - name: Build web and offline editions
         run: |
           python tools/build.py
