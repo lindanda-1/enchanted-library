@@ -1,0 +1,82 @@
+#notes{left:78%;width:clamp(238px,min(25vw,42vh),420px)}
+#marks{max-height:44vh}
+#marks button{height:3.45em}
+#marks span{font-size:.82em}
+#activity{background:#265646;color:#fff9ec;gap:5px;padding:0 18px;font-weight:600}
+#activity:hover{background:#35705a}
+#workshop{position:fixed;inset:0;padding:0;margin:0;width:100%;height:100%;max-width:100%;max-height:100%;border-radius:0;overflow:hidden}
+#workshop iframe{visibility:hidden;position:absolute;inset:0;width:100%;height:100%;border:0}
+.labWait{position:absolute;inset:0;background:radial-gradient(ellipse at 45% 25%,#275950,#0b2e2b);color:#fff7d9;display:grid;place-items:center;text-align:center}
+.labWait small{color:#dcbf80;letter-spacing:.24em}
+.labWait h2{padding:0;margin:18px 0 0;font-size:clamp(20px,3vw,36px)}
+.labWait button{margin-top:24px;border:1px solid #fff7d950}
+@media(max-aspect-ratio:1/1){
+  #notes{left:50%;top:78%;width:min(77vw,41vh);font-size:clamp(12px,1.66vh,21px)}
+  #marks{max-height:22vh}
+  #marks button{height:3.16em}
+}
+@media(max-width:560px){
+  #activity{position:absolute;right:0;bottom:calc(100% + 9px);border:1px solid #fff7e2aa;box-shadow:0 4px 12px #37200b55}
+  #return{font-size:13px}
+  #return span{font-size:12px}
+}
+@media(max-height:670px) and (max-aspect-ratio:1/1){
+  #notes{top:79%;width:min(84vw,290px)}
+  #marks button{min-height:35px;height:35px}
+  .leaf{padding:1.25em 1.1em .75em}
+}
+@media(max-height:460px) and (min-aspect-ratio:1/1){
+  #notes{width:min(34vw,230px)}
+  #marks button{height:36px;min-height:36px}
+  .leaf{padding:1.5em 1.1em .8em}
+  .sprig{top:.7em}
+}
+#workshop{background:#f9f4e7;overflow-y:auto}
+.course{min-height:100%;background:linear-gradient(142deg,#fffdf5,#f5eddb);padding:0 5vw 30px}
+.courseTop{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid #d4cdbd}
+.courseTop h2{padding:0;font-size:clamp(19px,2.4vw,34px);letter-spacing:.1em;margin:0}
+.courseTop span{color:#81653b;font:600 16px var(--serif)}
+.lessonGrid{display:grid;grid-template-columns:1.5fr 1fr;gap:4vw;max-width:1360px;margin:auto;align-items:center;min-height:calc(100svh - 115px)}
+#picture{position:relative;overflow:hidden;min-width:0}
+#sunset{display:block;width:100%;border-radius:10px;box-shadow:0 12px 34px #574c3519}
+#questions{font-size:17px;line-height:1.8;padding:18px 0}
+#questions h3{font:700 clamp(23px,2.4vw,36px) var(--serif);margin:0}
+#questions p{margin:.6em 0}
+#verses{display:grid;grid-template-columns:1fr;gap:5px;margin:0 0 18px}
+#verses button{font:600 clamp(20px,1.85vw,32px) var(--serif);letter-spacing:.15em;padding:.32em;border-radius:5px;position:relative}
+#verses button[aria-pressed=true]{color:#943f25;background:#f0dfbf}
+#verses .solved:after{content:'✓';color:#547c47;position:absolute;right:12px}
+#questions #meaning{font:500 18px/1.8 var(--serif);margin:13px 0}
+#answer{color:#8e421e;min-height:3.5em}
+#options,#positions,#views,.slider,.score{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+#options button,#positions button,#views button,#restart{background:#fffaf0;border:1px solid #ccc0ab;border-radius:10px;font-size:16px;padding:6px 16px}
+#positions button[aria-pressed=true],#options button:hover,#views button:hover{background:#265646;color:white}
+.slider{color:#68583d;padding:10px 4px}
+.slider input{flex:1;accent-color:#ae5027;padding:0}
+#blockView{height:clamp(240px,60vh,668px);background:radial-gradient(ellipse at 45% 35%,#fffefb,#dce9e1);touch-action:none;cursor:grab;border-radius:16px}
+#blockView canvas{display:block;width:100%;height:100%}
+#blockView:active{cursor:grabbing}
+#views{justify-content:center}
+.score{justify-content:space-between}
+#projection{display:flex;gap:24px;align-items:center;padding:12px 20px;background:#ded8bf60;border-radius:10px}
+.tiles{display:grid;grid-template-columns:repeat(4,28px);grid-template-rows:repeat(2,28px)}
+.tiles i{width:28px;height:28px;background:#75b9b7;border:1px solid #275e5c}
+@media(max-width:800px){
+  .course{padding:0 4vw 20px}
+  .courseTop{padding:12px 0;margin-bottom:12px}
+  .courseTop span{font-size:14px}
+  .courseTop h2{font-size:17px}
+  .courseTop .go{font-size:14px;padding:0 10px}
+  .lessonGrid{display:block}
+  #questions{padding:12px 0;font-size:16px}
+  #verses{grid-template-columns:1fr 1fr;margin-bottom:9px}
+  #verses button{font-size:clamp(15px,4.4vw,22px);padding:0;letter-spacing:0}
+  #verses .solved:after{right:0;font-size:12px}
+  #questions #meaning{font-size:16px}
+  #blockView{height:clamp(174px,31vh,420px)}
+  #views,#options,#positions{gap:5px}
+  #options button,#positions button,#views button{padding:2px 10px;font-size:15px}
+  #answer{min-height:0}
+  .slider{margin:4px 0 0}
+  #sunset{max-height:36svh;object-fit:contain}
+}

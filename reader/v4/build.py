@@ -1,0 +1,177 @@
+"""Package only verified, privately held pages of the grade 5 spring volumes."""
+import argparse
+import base64
+import hashlib
+import json
+import re
+import shutil
+import science
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+
+def read(path):
+    return path.read_text(encoding='utf-8')
+
+
+def section(path, start, stop):
+    code = read(path)
+    a = code.index(start)
+    return code[a:code.index(stop, a)]
+
+
+def sources():
+    book = ROOT / 'src/book.js'
+    geometry = section(book, 'function mesh(', '// Real page edge')
+    # Reverse the diagonal lead when grabbed by the upper corner.
+    diag = 'diag=(coverMode?.035:.43)*s'
+    if geometry.count(diag) != 1:
+        raise ValueError('Check the V3 surface adapter')
+    return '\n'.join([
+        section(ROOT / 'src/engine.js', 'const clamp=', 'function look('),
+        geometry.replace(diag, diag + '*corner'),
+        section(book, 'let audio;', 'function openBook()'),
+        read(HERE/'images.js'),
+    ])
+
+
+def ranges(numbers):
+    groups = []
+    for n in numbers:
+        if groups and n == groups[-1][1] + 1:
+            groups[-1][1] = n
+        else:
+            groups.append([n, n])
+    return groups
+
+
+def scan(source, partial=False):
+    books = json.loads(read(HERE / 'books.json'))
+    paths = {}
+    for book in books:
+        key = book['key']
+        if not re.fullmatch('[a-z]+', key):
+            raise ValueError(key)
+        folder = source / key
+        if not folder.is_dir():
+            folder = source / book['subject']
+        for n in range(1, book['total'] + 1):
+            name = f'{key}/{n}.jpg'
+            if name in paths:
+                raise ValueError(name)
+            paths[name] = folder / f'{n}.jpg'
+    expected = {}
+    for row in read(HERE / 'pages.sha256').splitlines():
+        digest, name = row.split()
+        if name in expected or name not in paths or not re.fullmatch('[a-f0-9]{64}', digest):
+            raise ValueError(f'Invalid verification record {name}')
+        expected[name] = digest
+    files = {}
+    for name, path in paths.items():
+        if not path.exists():
+            continue
+        if hashlib.sha256(path.read_bytes()).hexdigest() != expected.get(name):
+            raise ValueError(f'Unverified or incorrect edition: {name}')
+        files[name] = (path, expected[name])
+    for b in books:
+        pages = range(1, b['total'] + 1)
+        b['pages'] = [i for i in pages if f"{b['key']}/{i}.jpg" in files]
+        b['missing'] = ranges(i for i in pages if i not in b['pages'])
+        print(b['subject'], b['code'], len(b['pages']), '/', b['total'], '缺页', b['missing'])
+        if not {1, 2, b['total']}.issubset(b['pages']):
+            raise ValueError('Front, inside and rear covers required')
+    if not partial and len(files) != len(paths):
+        raise ValueError('Incomplete volumes. Use --allow-partial for an explicitly partial edition.')
+    return books, files
+
+
+def encode(data):
+    return base64.b64encode(data).decode('ascii')
+
+
+def build(source, output, partial, web=False, prints=None, showcase=False):
+    if output.suffix != '.html' or ROOT in output.resolve().parents:
+        raise ValueError('Use a new private HTML file outside the checkout')
+    if output.exists():
+        raise FileExistsError(output)
+    if web != showcase or (web and partial):
+        raise ValueError('Only studio materials are allowed on the web. Use --web --showcase.')
+    if showcase:
+        if not web or (output.parent.exists() and any(output.parent.iterdir())):
+            raise ValueError('Use an empty, dedicated directory for the online edition')
+        # No local textbook files are scanned or copied into the hosted site.
+        books = json.loads(read(HERE/'books.json'))
+        for b,lesson in zip(books,['村晚','观察物体（三）']):
+            b.update(total=3, code='studio-'+b['key'], sample=True,
+                     pages=[1,2,3], missing=[], chapters=[[1,'封面'],[3,lesson]])
+        files = {}
+    else:
+        books, files = scan(source, partial)
+    kx, illustrations = science.edition(prints or HERE / '.science-prints')
+    books.insert(1,kx)
+    files.update(illustrations)
+    lab = science.lab_document(web).encode()
+    script = '\n'.join([
+        "'use strict'; (() => {",
+        'const books = ' + json.dumps(books, ensure_ascii=False) + ';',
+        'const gl=null, blank=null, W=1, D=1800/1274, NX=56, NZ=26;',
+        'let corner=1, muted=false; const $=id=>document.getElementById(id), source=new Map();',
+        sources().replace('function src(n, book)', 'function storedPage(n, book)'),
+        'const tex = c => c;', read(ROOT/'src/art.js').replace("'P O E T R Y','G E O M E T R Y'", "'五 年 级  下 册','五 年 级  下 册'"), read(HERE/'lessons.js'),
+        read(HERE / 'scene.js'), read(HERE / 'activities.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
+    ])
+    html = (read(HERE / 'index.html')
+            .replace('/* STYLE */', read(HERE / 'desk.css'))
+            .replace('desk.png', 'data:image/png;base64,' + encode((HERE / 'desk.png').read_bytes()))
+            .replace('/* THREE */', read(ROOT / 'vendor/three.min.js'))
+            .replace('/* LICENSE */', '/*' + read(ROOT / 'vendor/THREE-LICENSE.txt') + '*/')
+            .replace('/* APP */', script))
+    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css'))
+    start, end = html.split('<!-- PAGES -->')
+    output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if web:
+        # Only original science faces and the original V3 video set are web assets.
+        if set(files) != {f'kx/{n}.jpg' for n in range(1,14)}:
+            raise ValueError('Unexpected file in public edition')
+        for clip in ('onion','par','bac','eug'):
+            shutil.copyfile(ROOT/'docs'/f'{clip}.mp4',output.parent/f'{clip}.mp4')
+        for name, (path, digest) in files.items():
+            if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise ValueError(name)
+            dest = output.parent / name
+            dest.parent.mkdir(mode=0o700, exist_ok=True)
+            shutil.copyfile(path,dest)
+        (output.parent / 'lab.html').write_bytes(lab)
+        (output.parent / 'desk.png').write_bytes((HERE / 'desk.png').read_bytes())
+        start=start.replace('data:image/png;base64,'+encode((HERE/'desk.png').read_bytes()), 'desk.png')
+        files = {}
+    with output.open('xb') as f:
+        output.chmod(0o600)
+        f.write(start.encode())
+        for name, (path, digest) in files.items():
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError(f'Source changed during build: {name}')
+            f.write(f'<script type="application/octet-stream" id="{name}">'.encode())
+            f.write(base64.b64encode(data))
+            f.write(b'</script>\n')
+        if not web:
+            f.write(b'<script id="science-lab" type="application/octet-stream">')
+            f.write(base64.b64encode(lab))
+            f.write(b'</script>')
+        f.write(end.encode())
+    print(output, output.stat().st_size, 'bytes')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--allow-partial', action='store_true')
+    parser.add_argument('--web', action='store_true', help='Build studio-only public test in an empty directory')
+    parser.add_argument('--prints', type=Path, help='Private cache for the 13 original V3 science faces')
+    parser.add_argument('--showcase',action='store_true',help='Host originals from the studio only, no textbook images')
+    args = parser.parse_args()
+    build(args.source, args.output, args.allow_partial, args.web, args.prints, args.showcase)
