@@ -1,6 +1,7 @@
 // Original companion pages for the online edition. Local textbook pixels stay untouched.
 const drawings=new Map();
 function src(n,b){
+  if(b.pdf)return texture(b,n).url;
   if(!b.sample)return storedPage(n,b);
   const id=b.key+n;
   if(!drawings.has(id)){

@@ -127,3 +127,19 @@ body:not([data-mode=placed]) #openBook,body:not([data-mode=read]) #perspective{d
  #openBook{top:90%;min-height:40px}
  #marks{max-height:40vh}
 }
+#importPdf{display:flex;gap:7px;margin:10px auto -10px;font-size:.9em;padding:3px 14px;min-height:34px;border-radius:24px;color:#385546;background:#cedcc580}
+#importPdf:hover{background:#d2dfc2}
+#importPdf svg{width:17px}
+.localRow{display:flex;align-items:center;gap:10px;border-top:1px solid #dfd2b6;padding:8px 0}
+.localRow span{margin-right:auto}
+#pdfPreview{color:#5a3c24}
+#pdfPreview input{accent-color:#254e40;width:17px;height:17px;vertical-align:middle}
+#pdfPreview label{display:block;font-size:14px;margin:8px 0}
+#pdfPreview .ends{display:flex;justify-content:center;gap:14px}
+.ends img{width:34%;box-shadow:0 4px 9px #44210444}
+@media(max-aspect-ratio:1/1){
+ #notes:has(#importPdf:not([hidden])){top:76%}
+ #importPdf{margin:4px auto -6px;min-height:32px}
+}
+nav[aria-busy=true] #number{font-size:0;gap:0}
+nav[aria-busy=true] #number:before{content:"翻页中…";font-size:14px;color:#795536}

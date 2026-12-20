@@ -80,3 +80,7 @@
   .slider{margin:4px 0 0}
   #sunset{max-height:36svh;object-fit:contain}
 }
+@media(max-height:700px) and (max-aspect-ratio:1/1){
+ #notes:has(#importPdf:not([hidden])){top:76%}
+ #marks button{min-height:32px;height:32px}
+}

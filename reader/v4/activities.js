@@ -13,7 +13,7 @@ function updateActivity() {
   }
   const poem=book.key==='yw';
   const hasLesson=book.sample ? number>1 : pages.includes(poem?9:8);
-  if(!book.lessons && hasLesson){
+  if(!book.pdf&&!book.lessons && hasLesson){
     label=poem?'入诗境':'搭积木';
     action=poem?openPoem:openBlocks;
     if(book.sample)$('title').textContent=book.subject+' · 互动课';

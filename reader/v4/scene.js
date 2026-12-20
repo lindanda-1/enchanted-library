@@ -48,8 +48,14 @@ function camera(zoom,coverLift=0,travel=1) {
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
   eye.updateMatrixWorld();
 }
+function releaseTexture(key,entry){
+  entry.retired=true;
+  entry.map.dispose();
+  if(entry.url)URL.revokeObjectURL(entry.url);
+  cache.delete(key);
+}
 function texture(b,n) {
-  const key=b.key+'/'+n;
+  const key=b.code+'/'+n;
   if(cache.has(key)) {
     const item=cache.get(key);
     cache.delete(key);
@@ -62,16 +68,21 @@ function texture(b,n) {
   // light first washes out the thin strokes of small Chinese characters.
   map.colorSpace=THREE.NoColorSpace;
   map.anisotropy=renderer ? Math.min(6,renderer.capabilities.getMaxAnisotropy()) : 1;
-  image.src=src(n,b);
-  const ready=image.decode().then(()=>{map.needsUpdate=true;}).catch(err=>{
-    cache.delete(key);
+  const result={map,cover:n===1};
+  const url=b.pdf?localBooks.raster(b.pdf,n,result):src(n,b);
+  result.ready=Promise.resolve(url).then(async value=>{
+    if(result.retired)return;
+    image.src=value;
+    await image.decode();
+    if(!result.retired)map.needsUpdate=true;
+  }).catch(err=>{
+    if(cache.get(key)===result)releaseTexture(key,result);
     throw err;
   });
-  const result={map,ready,cover:n===1};
   cache.set(key,result);
   for(const [id,entry] of cache) {
     if(cache.size<=books.length+8) break;
-    if(!entry.cover) { entry.map.dispose();cache.delete(id); }
+    if(!entry.cover)releaseTexture(id,entry);
   }
   return result;
 }
@@ -235,7 +246,7 @@ const models=books.map((b,i)=>{
   top.obj.position.x=-.5;
   top.obj.userData.book=b;
   stage.add(root);
-  return {b,root,top,shadow,tab:i?ribbon(root,b):null};
+  return {b,root,top,shadow,body,spine,tab:i?ribbon(root,b):null};
 });
 const sun=new THREE.DirectionalLight(0xffecd3,2.1);
 sun.position.set(-1,3,-1);

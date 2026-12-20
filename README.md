@@ -81,14 +81,20 @@ These are recovery references only. The V3.0 source and runtime assets have now 
 - [x] Migration PR #1 merged into `main`.
 - [ ] Confirmed Grade 5 second-semester Chinese and Mathematics covers restored to the user's approved designs.
 - [ ] Science 3D interactions regression-tested on desktop and iPhone Safari.
-- [ ] GitHub Pages enabled and preview deployment completed.
+- [x] GitHub Pages enabled for the V3 baseline. Independent V4.0 test deployment confirmed.
 - [ ] Production release approved.
 
 Migration PR: [#1 — merged](https://github.com/lindanda-1/enchanted-library/pull/1)
 
 Current recovery branch: `recovery/science-v3-baseline`.
 
-The GitHub Actions build passed. Preview deployment is not yet live because GitHub Pages has not been enabled in repository settings. The workflow is currently manual-only until Pages is configured.
+GitHub Pages deployment 8701095482 succeeded for stable revision 1fc2871. Keep the manual Pages workflow reserved for approved releases. Test builds have their own static deployment.
+
+## V4 development
+
+- [V4.0 desk preview](https://enchanted-library-v40.nirenlin.chatgpt.site/) and [V4.1 local PDF trial](https://enchanted-library-v40.nirenlin.chatgpt.site/v4-1.html)
+- [Build and test instructions](reader/v4/README.md)
+- [Verified scope, missing pages and limitations](docs/PROGRESS.md)
 
 ## Development rule
 

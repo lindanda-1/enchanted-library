@@ -22,6 +22,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def check_package(folder):
     actual = {f.relative_to(folder).as_posix() for f in folder.rglob('*') if f.is_file()}
     expected = {'index.html', 'lab.html', 'desk.png', *MOVIES}
+    expected.update(['pdfjs/pdf.min.mjs','pdfjs/pdf.worker.min.mjs','pdfjs/LICENSE'])
     expected.update(f'kx/{n}.jpg' for n in range(1, 14))
     assert actual == expected, actual ^ expected
     html = (folder / 'index.html').read_text()

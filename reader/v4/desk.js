@@ -42,6 +42,7 @@ function marks() {
     btn.id=b.key;
     btn.setAttribute('aria-label',b.subject+(n===1?'，取出课本':'，继续阅读第'+n+'张'));
     btn.innerHTML=icon('ribbon')+'<b>'+b.subject+'</b><span>'+(n===1?(b.sample?(b.key==='yw'?'村晚':'观察物体（三）'):'取出课本'):'续读第 '+n+' 张')+'</span>'+icon('right');
+    if(b.pdf&&n===1)btn.querySelector('span').textContent='本地 PDF · '+b.total+' 张';
     if(b.lessons)btn.querySelector('span').textContent=n>1?'续读第 '+Math.floor(n/2)+' 课':'探索微观世界';
     btn.firstChild.style.color=b.color;
     btn.onclick=()=>choose(b,n);
@@ -55,7 +56,7 @@ function redraw() {
   if(!book){drawDesk();return;}
   if(!pages.length){drawDesk(book,1);return;}
   drawRead(book,pages);
-  $('title').textContent=book.subject+(book.missing.length?' · 部分原页':' · 下册');
+  $('title').textContent=book.subject+(book.pdf?' · 本地 PDF':book.missing.length?' · 部分原页':' · 下册');
   $('number').innerHTML=pages.join('–')+' <span>/ '+book.total+'</span>';
   $('prev').disabled=pages[0]===1;
   $('next').disabled=pages.at(-1)===book.total;
@@ -85,7 +86,7 @@ async function choose(b,resume=1) {
   effect('slide');
   await animate(1750,t=>drawDesk(b,t));
   effect('land');
-  $('title').textContent=b.subject+(b.lessons?' · 微观世界':b.sample?' · 互动课':' · 下册');
+  $('title').textContent=b.subject+(b.pdf?' · 本地 PDF':b.lessons?' · 微观世界':b.sample?' · 互动课':' · 下册');
   $('openBook').lastChild.textContent=resume>1?'翻开续读':'点击封面打开';
   currentHover=null;hoverAmount=0;
   busy=false;
@@ -94,7 +95,7 @@ async function choose(b,resume=1) {
 }
 async function openCover() {
   if(busy||!book||pages.length)return;
-  const b=book, title=b.pages.includes(3)?3:2;
+  const b=book, title=b.pdf?2:b.pages.includes(3)?3:2;
   const n=resumePage>1?resumePage:title, first=spread(b,title);
   busy=true;mode('moving');
   try{
@@ -164,7 +165,8 @@ panel.onclick=e=>{
 };
 $('contents').onclick=()=>{
   if(busy||drag)return;
-  if(book.lessons)openPanel('科学 · 微观世界','<p>点选课题，再轻触书页插图进入实验。</p>');
+  if(book.pdf)openPanel(book.subject+' · 本地 PDF','<p>按文件原序定位。无内置目录时，每十张提供一个跳转点。</p>');
+  else if(book.lessons)openPanel('科学 · 微观世界','<p>点选课题，再轻触书页插图进入实验。</p>');
   else if(book.sample)openPanel(book.subject+' · 互动课','<p>打开插图，动手体验这一课。</p>');
   else openPanel(book.subject+' · 五年级下册','<p>按电子页序定位，封面为第 1 张。'+
     (book.missing.length?'暂缺第 '+gaps(book)+' 张。':'')+'</p>');
@@ -172,7 +174,9 @@ $('contents').onclick=()=>{
     if(!book.pages.includes(n))continue;
     const btn=document.createElement('button');
     btn.className='row';
-    btn.innerHTML=title+'<span>'+(book.lessons?(n===1?'':'第 '+Math.floor(n/2)+' 课'):'第 '+n+' 张')+'</span>';
+    const num=document.createElement('span');
+    num.textContent=book.lessons?(n===1?'':'第 '+Math.floor(n/2)+' 课'):'第 '+n+' 张';
+    btn.append(title,num);
     btn.onclick=()=>{panel.close();jump(n);};
     content.append(btn);
   }
@@ -187,14 +191,14 @@ $('number').onclick=()=>{
   content.querySelector('form').onsubmit=e=>{e.preventDefault();panel.close();jump(input.valueAsNumber);};
 };
 $('help').onclick=()=>{
-  openPanel('魔法藏书阁 · V4.0',
+  openPanel('魔法藏书阁 · V4.1 试验版',
   '<div class="quality">画质 <select id="quality" aria-label="画质"><option value="high">高清</option><option value="standard">标准</option><option value="fluid">流畅</option></select></div>'+
   '<p>点书堆取书，等书落稳后点封面打开。从「我的书签」取书可继续上次阅读。</p>'+
   '<p>轻点左右书页或拖动书角翻页。点底部页码可以跳转。放大后可拖动原页。</p>'+
   '<p>键盘左右键翻页，Esc 退出当前视图。</p>'+
   '<p>《科学 · 微观世界》沿用拾光书桌的六课互动实验。点书页插图或「做实验」进入，退出后回到原页。</p>'+
-  (books.some(b=>b.sample)?'<b>五年级下册 · 互动体验</b><p>语文《村晚》和数学《观察物体（三）》为原创讲解。教材原页仅收录在个人离线版中。</p>':'<b>五年级下册 · 人民教育出版社</b>')+
-  books.filter(b=>!b.lessons&&!b.sample).map(b=>'<p>'+b.subject+'　'+b.pages.length+' / '+b.total+' 张'+
+  (books.some(b=>b.sample||b.pdf)?'<b>五年级下册 · 互动体验</b><p>语文《村晚》和数学《观察物体（三）》为原创讲解。可从书签下方选择自己的 PDF，原页仅在当前设备显示。</p>':'<b>五年级下册 · 人民教育出版社</b>')+
+  books.filter(b=>!b.lessons&&!b.sample&&!b.pdf).map(b=>'<p>'+b.subject+'　'+b.pages.length+' / '+b.total+' 张'+
     (b.missing.length?'，缺第 '+gaps(b)+' 张':'')+'<br>电子教材编号 '+b.code+'</p>').join('')+
   '<p>书签和画质设置保存在当前浏览器中。</p>');
   $('quality').value=quality;
@@ -298,7 +302,7 @@ addEventListener('resize',async()=>{
 document.querySelector('.rings').innerHTML='<b></b>'.repeat(11);
 size();
 busy=true;
-Promise.all(books.map(b=>prepare(b,[1]))).then(()=>{
+localBooks.restore().then(()=>Promise.all(books.map(b=>prepare(b,[1])))).then(()=>{
   $('status').hidden=true;
   resetDesk();
 }).catch(err=>{

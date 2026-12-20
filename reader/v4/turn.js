@@ -14,11 +14,19 @@ async function jump(n) {
   if(pages.includes(n)){finish(n);return;}
   busy=true;
   corner=1;
+  const toolbar=document.querySelector('nav');
+  toolbar.inert=true;
+  const wait=setTimeout(()=>toolbar.setAttribute('aria-busy','true'),360);
   try{
     await prepare(book,dest);
     await flip(pages,dest);
     finish(n);
   }catch(err){busy=false;redraw();message('这一页无法读取');}
+  finally{
+    clearTimeout(wait);
+    toolbar.removeAttribute('aria-busy');
+    toolbar.inert=false;
+  }
 }
 const adjacent=dir=>dir>0?pages.at(-1)+1:pages[0]-1;
 const turn=dir=>jump(adjacent(dir));

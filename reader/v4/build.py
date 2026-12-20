@@ -120,7 +120,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False):
         'let corner=1, muted=false; const $=id=>document.getElementById(id), source=new Map();',
         sources().replace('function src(n, book)', 'function storedPage(n, book)'),
         'const tex = c => c;', read(ROOT/'src/art.js').replace("'P O E T R Y','G E O M E T R Y'", "'五 年 级  下 册','五 年 级  下 册'"), read(HERE/'lessons.js'),
-        read(HERE / 'scene.js'), read(HERE / 'activities.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
+        read(HERE / 'scene.js'), read(HERE / 'activities.js'), read(HERE/'local-pdf.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
     ])
     html = (read(HERE / 'index.html')
             .replace('/* STYLE */', read(HERE / 'desk.css'))
@@ -135,6 +135,9 @@ def build(source, output, partial, web=False, prints=None, showcase=False):
         # Only original science faces and the original V3 video set are web assets.
         if set(files) != {f'kx/{n}.jpg' for n in range(1,14)}:
             raise ValueError('Unexpected file in public edition')
+        (output.parent/'pdfjs').mkdir(mode=0o700)
+        for name in ('pdf.min.mjs','pdf.worker.min.mjs','LICENSE'):
+            shutil.copyfile(ROOT/'vendor'/'pdfjs'/name,output.parent/'pdfjs'/name)
         for clip in ('onion','par','bac','eug'):
             shutil.copyfile(ROOT/'docs'/f'{clip}.mp4',output.parent/f'{clip}.mp4')
         for name, (path, digest) in files.items():
