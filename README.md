@@ -78,13 +78,13 @@ These are recovery references only. The V3.0 source and runtime assets have now 
 - [x] Existing V3.0 source and runtime asset dependencies inventoried.
 - [x] V3.0 editable source, Three.js runtime, shared images, licensed media, guide, and build tooling migrated to `recovery/science-v3-baseline`.
 - [x] Clean GitHub Actions build of web and offline editions passed.
-- [ ] Migration PR merged into `main`.
+- [x] Migration PR #1 merged into `main`.
 - [ ] Confirmed Grade 5 second-semester Chinese and Mathematics covers restored to the user's approved designs.
 - [ ] Science 3D interactions regression-tested on desktop and iPhone Safari.
 - [ ] GitHub Pages enabled and preview deployment completed.
 - [ ] Production release approved.
 
-Migration PR: [#1 — Recover and migrate Science Explorer V3.0](https://github.com/lindanda-1/enchanted-library/pull/1)
+Migration PR: [#1 — merged](https://github.com/lindanda-1/enchanted-library/pull/1)
 
 Current recovery branch: `recovery/science-v3-baseline`.
 
