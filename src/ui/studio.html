@@ -1,0 +1,96 @@
+<style>
+[hidden]{display:none!important}
+body{--bookSerif:'Songti SC','STSong','Noto Serif CJK SC',serif}
+#room:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 40% 45%,#ffdf9700 42%,#46201b36 89%,#2e171655);pointer-events:none}
+#gl{isolation:isolate}
+#shelf{position:fixed;inset:0;pointer-events:none;z-index:4}
+#shelf button{position:absolute;pointer-events:auto;opacity:1;box-sizing:border-box;background:none;border:0;touch-action:manipulation;border-radius:5px}
+#shelf button:focus-visible{outline:3px solid #fff2ca;outline-offset:3px}
+#shine{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden;background:linear-gradient(125deg,transparent 9%,#fff3c82b 21%,transparent 35%,#fff4cf12 45%,transparent 56%)}
+#shine i{position:absolute;background:#fff8d4;border-radius:100%;box-shadow:0 0 6px #ffe8a6;opacity:0;animation:mote 10s linear infinite}
+@keyframes mote{0%{transform:translate(12px,24px)}30%{opacity:.75}75%{opacity:.18}100%{opacity:0;transform:translate(-46px,-120px)}}
+header{z-index:5;right:auto;top:max(18px,env(safe-area-inset-top));left:clamp(13px,2.6vw,47px);gap:10px;padding:9px 17px 9px 12px;color:#fff5d5;background:#172a24c9;border-radius:5px;box-shadow:0 4px 18px #2c1f1422;border:1px solid #fff5c94a;backdrop-filter:blur(12px)}
+#brand{font:600 16px var(--bookSerif);letter-spacing:2px}header svg{color:#f6d899}
+#nav{z-index:11;box-sizing:border-box;backdrop-filter:blur(13px)}
+#nav.transitioning{opacity:0;pointer-events:none}
+.shelf #nav{top:max(18px,env(safe-area-inset-top));right:3%;left:auto;bottom:auto;transform:none;background:#fff7e6e6;padding:2px 4px}
+.shelf #nav>:not(#sound),body:not(.shelf) #shine{display:none}
+#hint{z-index:5;top:auto;bottom:max(3.6vh,env(safe-area-inset-bottom));font:600 15px var(--bookSerif);letter-spacing:4px;color:#fff4cd;text-shadow:0 1px 4px #3b1c14,0 2px 12px #321807;white-space:nowrap}
+#hint:before,#hint:after{content:'✦';font-size:10px;margin:0 13px;vertical-align:middle}
+#tip{font:500 14px/1.4 system-ui;letter-spacing:1px;top:max(8%,64px)}
+@media(max-width:680px){#brand{font-size:13px;letter-spacing:.5px}header{padding:7px 10px}#hint{font-size:14px;bottom:6vh}#tip{font-size:12px}}
+@media(max-height:460px){#tip{top:18px;font-size:12px}header{top:10px;scale:.85;transform-origin:top left}#hint{font-size:11px;bottom:1.5vh}}
+@media(prefers-reduced-motion:reduce){#shine i{animation:none}}
+</style>
+<div id="shine"></div>
+<div id="shelf" aria-label="选择课本"><button id="choose1" aria-label="语文 · 诗中山水"></button><button id="choose0" aria-label="科学 · 微观世界"></button><button id="choose2" aria-label="数学 · 形与数"></button></div>
+<div id="paperLab" hidden><button id="foldScene">‹ 放回书页</button><canvas id="storyArt" width="1000" height="810" aria-label="书上互动插图"></canvas><section id="storyNote"><div id="chapterTag"></div><h2 id="storyTitle"></h2><div id="storyGuide"></div><div id="storyActions"></div><div id="storyAnswer" aria-live="polite"></div></section></div>
+
+<style>
+#paperLab{position:fixed;inset:0;z-index:48;touch-action:none;color:#283e36;background:linear-gradient(90deg,#3b211615,#35190b31);font:15px/1.55 system-ui;--ink:#235556}
+#paperLab button,#journal button{font:600 14px/1.4 system-ui;padding:10px 16px;border-radius:9px;background:#fffcf1;border:1px solid #96794c5c;color:var(--ink);touch-action:manipulation}
+#paperLab button:active{transform:translateY(1px)}
+#paperLab button:hover,#paperLab button.on{background:var(--ink);color:#fff7e7}
+#paperLab #foldScene{position:fixed;top:4vh;left:3vw;z-index:3;border-radius:32px;box-shadow:0 5px 15px #38250b36}
+#storyArt{position:fixed;top:0;left:0;transform-origin:50% 50%;filter:drop-shadow(3px 23px 12px #2e190e4f);cursor:grab;touch-action:none}
+#storyNote{position:absolute;right:4%;width:clamp(300px,30vw,442px);background:repeating-linear-gradient(0deg,#fff9ea 0px,#fff9ea 26px,#f4eddb 27px);box-shadow:0 4px #dbc7a1,0 7px #f9eece,0 16px 40px #36160840;top:51%;transform:translateY(-50%);padding:clamp(20px,2.3vw,36px);box-sizing:border-box;border-radius:4px 17px 8px 3px;border:1px solid #cab48a;max-height:88vh;overflow:auto}
+#storyNote:after{content:'';position:absolute;top:0;right:8%;width:19px;height:40px;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+#chapterTag{font-size:12px;letter-spacing:3px;color:var(--ink)}
+#storyTitle{font:700 29px var(--bookSerif);color:var(--ink);margin:9px 0 13px}
+#storyGuide{min-height:1.8em}#storyAnswer{color:#8c442c;font-weight:600;font-size:14px;min-height:1.55em}
+#storyActions{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}
+#storyActions input{width:100%;margin:4px 0;accent-color:var(--ink)}
+#storyActions .verse{flex:1 1 43%;font:600 16px var(--bookSerif);padding:10px 4px}
+#storyActions .verse:disabled{color:#567974;background:#e2e7d6}
+#storyActions .large{flex:1 1 100%;background:var(--ink);color:#fff}
+body:has(#paperLab:not([hidden])) :is(#nav,header,#tip){visibility:hidden}
+@media(max-width:760px) and (min-height:551px),(max-width:600px){
+#storyNote{top:auto;bottom:max(16px,env(safe-area-inset-bottom));width:94%;right:3%;padding:14px 18px;transform:none;max-height:47vh;font-size:14px}
+#storyTitle{font-size:21px;margin:3px 0}#storyActions{margin:6px 0}#paperLab button{padding:7px 10px;font-size:13px}#storyActions .verse{font-size:15px;padding:8px 1px}
+#paperLab #foldScene{top:max(12px,env(safe-area-inset-top))}
+}
+@media(max-height:550px){#storyNote{font-size:13px;padding:13px;width:min(42%,350px)}#storyTitle{font-size:19px;margin:5px 0}#storyActions{margin:6px 0;gap:5px}#paperLab button{font-size:12px;padding:6px 9px}#storyActions .verse{font-size:13px}#storyAnswer{font-size:12px}#chapterTag{letter-spacing:1px}}
+</style>
+<style>
+#lab.learning section,#lab.learning footer{background:linear-gradient(115deg,#fffcf2f7,#f5e9ccf7);border:1px solid #fff4d4;box-shadow:0 3px 0 #c1a97f,0 9px 28px #321b133c;color:#234b39;border-radius:6px 16px 8px 9px;width:min(95vw,530px);font-size:14px}
+#lab.learning #goal{color:#874823;margin-top:3px;font-weight:600}
+#lab.learning button{padding:6px 11px;background:#225649;color:#fff9e7}
+#lab.learning footer label{display:flex;align-items:center;justify-content:center;gap:10px}
+#lab.learning #adjust{accent-color:#215e49;width:55%;height:25px}
+#lab.learning #result{font-weight:650}
+#lab.learning.blueprints :is(section,footer){background:linear-gradient(120deg,#173654f2,#0d2235f7);box-shadow:0 0 28px #4ff9ff29;color:#d1ffff;border-color:#78eeeac7}
+#lab.learning.blueprints #goal{color:#ffdf9b}
+#lab.learning.blueprints button{background:#245073;color:white}
+#lab.learning.blueprints #adjust{accent-color:#74e2d2}
+#scienceStep button{margin:3px 4px 0}
+#opticStrip{height:20px;position:relative;margin:2px auto;width:77%;font:12px/20px system-ui}
+#opticStrip:before{content:'';position:absolute;left:10%;top:47%;width:var(--gap);height:2px;background:linear-gradient(90deg,#fcdd8b,#74eed6)}
+#opticStrip i{position:absolute;left:10%;padding:0 6px;font-style:normal;color:#0d293e;background:#9ceeee;transform:translateX(-50%);border-radius:5px}
+#opticStrip i:last-child{left:calc(10% + var(--gap))}
+#spark{position:absolute;top:47%;left:50%;width:min(51vh,70vw);aspect-ratio:1;border-radius:50%;box-shadow:0 0 50px #ffe289,inset 0 0 32px #fff7bb;border:5px dotted #ffe398;pointer-events:none}
+#journal{position:fixed;inset:0;margin:auto;background:#fff8e6;color:#193e34;padding:22px;width:min(94vw,570px);box-sizing:border-box;max-height:87vh;overflow:auto;border:2px solid #d3b274;border-radius:14px;font:14px/1.6 system-ui}
+#journal::backdrop{background:#07181890;backdrop-filter:blur(4px)}
+#journal h2{font:700 24px var(--bookSerif);margin:0 0 12px}
+#impressions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#impressions figure{margin:0;font-size:12px}#impressions img{width:100%;border-radius:50%}
+#journal button{background:#174c3f;color:#fff7d8}#journal p{margin:9px 0}
+#lab.micro #bench #notebook{background:#eac686;color:#163b3d}
+@media(max-width:520px),(max-height:500px){#lab.learning section,#lab.learning footer{font-size:12px;padding:5px}#lab.learning strong{font-size:15px}#lab.learning button{font-size:12px;padding:5px 8px}#journal{padding:12px}#lab.micro #bench #player{flex-wrap:wrap}}
+@media(max-height:460px) and (min-width:610px){#lab.learning :is(section,footer){left:auto;right:2%;width:40%;transform:none}#lab.learning section{top:5%}#lab.learning footer{bottom:5%}}
+</style>
+<dialog id="journal"><h2>显微观察手记</h2><div id="impressions"></div><p id="captureHint"></p><p>只在本浏览器保留最近六张。画面来自显微录像，倍率与视场为模拟值，不能用作实测。作者和许可见「影像来源」。</p><button id="capture">记录这一帧</button> <button id="closeJournal">回到目镜</button></dialog>
+<style>
+#opticStrip em{position:absolute;top:7px;left:10%;width:7px;height:7px;border-radius:50%;background:#efffff;box-shadow:0 0 8px #6ff7ff;animation:ray 1.65s infinite linear}
+@keyframes ray{to{left:calc(10% + var(--gap))}}
+@media(prefers-reduced-motion:reduce){#opticStrip em{animation:none}}
+#lab.learning #guide{white-space:normal}
+#lab.learning .hidden{display:none}
+@media(max-aspect-ratio:4/5) and (min-aspect-ratio:2/3){#hint{bottom:2%}}
+@media(max-height:460px){#tip{top:45px}}
+</style>
+<style>
+#lab.micro #lens.inFocus:after{pointer-events:none;box-shadow:inset 0 0 0 2px #84e6d172,inset 0 0 27px #001513a1}
+#lab.micro #lens.inFocus:before{content:'';position:absolute;z-index:3;inset:0;background:linear-gradient(170deg,transparent 39%,#e7ffdc57 50%,transparent 52%);pointer-events:none;animation:focusGlint .76s ease-out both}
+@keyframes focusGlint{from{transform:translateY(-70%)}to{transform:translateY(75%);opacity:0}}
+@media(prefers-reduced-motion:reduce){#lab.micro #lens.inFocus:before{display:none}}
+</style>

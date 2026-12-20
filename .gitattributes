@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.mp4 binary
+*.tif binary
+*.png binary
+*.jpg binary
+*.webm binary
+*.ogv binary
+*.zip binary
+docs/*.html -diff linguist-generated
+docs/v1/*.html -diff linguist-generated
+archive/** -diff linguist-generated
+vendor/** linguist-vendored

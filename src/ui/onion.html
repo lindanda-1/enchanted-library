@@ -1,0 +1,61 @@
+<style>
+#lab:not(.onion) #four,#lab.onion>section,#lab.onion>footer{display:none}
+#lab.onion{background:transparent;transition:none}
+#four{position:absolute;inset:0;pointer-events:none;font:15px/1.5 system-ui,sans-serif;color:#fffae9}
+#four>*{position:absolute}
+#lab #four button{font:600 14px/1.4 system-ui,sans-serif;padding:10px 16px;color:#194636;background:#fff9ecf7;border:1px solid #ede9da;box-shadow:0 3px 14px #31201125;pointer-events:auto;cursor:pointer}
+#lab #four button:hover{background:#ffe4b0}
+#lab #four button:disabled{opacity:.45;pointer-events:none}
+#lab #four .dark{background:#17463e;color:#fff7dc;border-color:#ffffff2a}
+#lab #four button.primary{background:#ffda98;color:#422915;border-color:#ffda98}
+#four #back4{top:max(16px,env(safe-area-inset-top));left:3vw}
+#four #credit4{top:max(16px,env(safe-area-inset-top));right:3vw}
+#four #phase4{left:50%;transform:translateX(-50%);top:max(16px,env(safe-area-inset-top));padding:9px 20px;border-radius:32px;font-size:14px;white-space:nowrap;background:#153a32ee;letter-spacing:1px}
+#four #guide4{left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,665px);padding:14px 18px;border-radius:22px;box-shadow:0 12px 24px #21120725;background:#0d342ff2;border:1px solid #fffae236;pointer-events:auto;backdrop-filter:blur(12px)}
+#four #title4{font-size:18px;font-weight:650;color:#ffdc9f}
+#four #explain4{margin:4px 0;font-size:14px}
+#four #acts4{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#four .pin{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0!important;width:32px;height:32px;box-shadow:0 0 0 5px #fff5,0 3px 9px #16072577!important}
+#lab #four .pin.seen{color:#fff8dd;background:#164a41}
+#lab #four .pin.chosen{color:#10392e;background:#ffdc90;outline:2px solid #714216}
+#four #pinLayer{inset:0}
+#four #tag4{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;border-radius:24px;background:#342218c9;padding:5px 14px}
+#four dialog{margin:auto;inset:0;width:min(92%,510px);padding:22px;border:1px solid #ffffffb2;border-radius:20px;background:#fffaf0;color:#24453a;pointer-events:auto;text-align:left}
+#four dialog::backdrop{background:#11231dbd}
+#four dialog a{color:#82511b}
+#four dialog p{margin:12px 0}
+@media(max-width:580px),(max-height:535px){
+#lab #four button{font-size:12px;padding:8px 11px}
+#four #phase4{font-size:12px;padding:8px 11px}
+#four #guide4{padding:10px 12px;bottom:max(9px,env(safe-area-inset-bottom))}
+#four #acts4{gap:5px;margin-top:6px}
+#four #explain4{font-size:13px}
+#four #title4{font-size:15px}
+#four .pin{height:26px;width:26px}
+}
+@media(max-height:535px) and (min-width:620px){
+#four #guide4{left:auto;right:2vw;bottom:50%;width:34vw;transform:translateY(58%)}
+#four #back4,#four #credit4,#four #phase4{top:8px}
+}
+</style>
+<div id="four">
+<button id="back4">‹ 放回书页</button><span id="phase4"></span><button id="credit4">素材来源</button>
+<div id="pinLayer"></div><span id="tag4"></span>
+<div id="guide4"><div id="info4" aria-live="polite"><div id="title4"></div><div id="explain4"></div></div><div id="acts4"></div></div>
+<dialog id="license4"><b>第四课 · 影像与模型</b>
+<p>红洋葱鳞片叶表皮，原始拍摄倍率 100×，照片下方完整标尺长 200 微米。放大画面时标尺随图像同步变化。</p>
+<p><a href="https://commons.wikimedia.org/wiki/File:Cells_from_a_red_onion_epidermal_peel.tif" target="_blank" rel="noopener">Cells from a red onion epidermal peel</a><br>Adrian J. Hunter，2014 · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p>
+<p>照片已转码，叠加观察标记。剖面轮廓参考照片中的一个细胞，相关改编沿用相同许可。细胞内部的颜色、位置和厚度为教学示意，照片本身无法分辨模型中的全部结构。</p>
+<button class="dark" id="close4">继续观察</button></dialog>
+</div>
+<style>
+#four .arm4{position:absolute;height:2px;background:#fff6d9;box-shadow:0 1px 3px #3518359e;transform-origin:0 0}
+#four .arm4:before{content:'';position:absolute;left:-4px;top:-3px;width:6px;height:6px;border:1px solid #323729;border-radius:50%;background:#fff2cd}
+</style>
+<style>
+#lab #four #guide4{background:repeating-linear-gradient(0deg,#826b4610 0 1px,transparent 1px 25px),#fffae9f7;border:1.5px solid #544338;border-radius:16px 10px 14px 9px / 9px 15px 9px 14px;color:#45372e;box-shadow:3px 4px 0 #563d2c60,0 5px 25px #38241726}
+#lab #four #title4{color:#753550;font-family:KaiTi,STKaiti,serif}
+#lab #four #phase4{background:#623249;color:#fff7e4;border-radius:8px 14px 9px 13px}
+#lab #four button:not(.pin){border:1.4px solid #544338;border-radius:12px 8px 14px 8px / 9px 13px 8px 11px;box-shadow:1px 2px 0 #5f443d4d}
+#lab #four button.primary{background:#793851;color:#fff5e5}
+</style>

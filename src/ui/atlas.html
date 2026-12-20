@@ -1,0 +1,92 @@
+<style>
+#lab:not(.atlas) #atlas,#lab.atlas>footer,#lab.atlas>section{display:none}
+#lab.atlas{background:transparent;touch-action:none;isolation:isolate}
+#lab.atlas canvas{touch-action:none}
+#lab.atlas #wash{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#lab.atlas #ink{position:fixed;inset:0;pointer-events:none;cursor:auto}
+#atlas{position:fixed;inset:0;pointer-events:none;font:15px/1.52 system-ui,sans-serif;--jade:#154d44;--dark:#1e3833;--accent:#a44932;color:var(--dark);text-align:left;--paper:#fff9e9}
+#atlas>*{position:absolute;pointer-events:auto}
+#atlas [hidden]{display:none!important}
+#atlas #atop,#atlas #swap,#atlas #actions,#atlas #ctrl,#atlas #titleLine{display:flex;align-items:center;gap:8px}
+#atlas #atop{top:max(16px,env(safe-area-inset-top));left:2.8vw;right:2.8vw;justify-content:space-between;pointer-events:none}
+#lab #atlas button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid #44594b44;color:var(--jade);border-radius:9px;padding:8px 14px;background:#fffaf0;cursor:pointer;font:600 14px/1.25 system-ui,sans-serif;white-space:nowrap;pointer-events:auto;touch-action:manipulation}
+#lab #atlas button:hover{background:#f4e5ca}
+#lab #atlas button:active{transform:translateY(1px)}
+#lab #atlas button:focus-visible{outline:3px solid #da963a;outline-offset:2px}
+#lab #atlas button:disabled{opacity:.55;pointer-events:none}
+#lab #atlas #atop button,#lab #atlas #swap{box-shadow:0 5px 24px #3d250f29;background:#fff9ebf5;border:1px solid #fff8;border-radius:35px}
+#lab #atlas #swap{padding:4px;gap:2px;pointer-events:auto}
+#lab #atlas #swap button{border:none;background:none;border-radius:30px}
+#lab #atlas #swap button.active,#lab #atlas button.go{background:var(--jade);color:#fff9e4;border-color:transparent}
+#lab #atlas #swap img{width:32px;height:25px;object-fit:contain}
+#lab #atlas button svg{width:18px;height:18px}
+#atlas #tabs{bottom:50%;transform:translateY(54%);right:4vw;width:clamp(305px,29vw,435px);background:linear-gradient(112deg,#fffdf3,#fff6df);border:1px solid #efe4c9;box-shadow:0 3px 0 #e2d2af,0 6px 0 #fff6e3,0 18px 50px #30200f4a;border-radius:5px 13px 8px 9px;padding:clamp(18px,2vw,32px)}
+#atlas #tabs:before{content:'';position:absolute;inset:6px;pointer-events:none;border:1px solid #98734340;border-radius:3px 8px 4px 4px}
+#atlas #tabs:after{content:'';position:absolute;top:-10px;right:26px;width:15px;height:40px;border:3px solid #b1894c;box-shadow:1px 2px 2px #2818003d,inset 1px 1px 1px #28180030;transform:rotate(10deg);border-radius:12px}
+#atlas #folio{color:#906d37;font:600 12px/1.5 system-ui;letter-spacing:2px}
+#atlas #titleLine{justify-content:space-between;margin:9px 0}
+#atlas #specName{font:700 clamp(23px,2vw,31px)/1.35 'Songti SC','Noto Serif CJK SC',serif;color:var(--jade);letter-spacing:2px}
+#atlas #seal{font:600 14px serif;transform:rotate(-9deg);border:3px double #ab4b36;color:#ab4b36;padding:4px 7px;border-radius:5px}
+#atlas #note{font-size:15px;line-height:1.8}
+#atlas #howto{border-top:1px dashed #9b8a6e80;padding-top:13px;margin:14px 0 10px;color:var(--accent);font-size:14px;font-weight:600}
+#atlas #ctrl,#atlas #actions{flex-wrap:wrap;gap:7px}
+#atlas #ctrl button,#atlas #actions button{flex:1}
+#atlas #actions{margin-top:14px}
+#atlas #ctrl:empty,#atlas #actions:empty{display:none}
+#lab #atlas input{flex:1;min-width:70px;accent-color:#347e5e;cursor:pointer;touch-action:none}
+#atlas #media{transform:translate(-50%,-50%);background:#142b25;border-radius:12px;padding:8px;box-shadow:0 0 0 2px #ad8e53,0 0 0 6px #15372e,0 16px 45px #23130570;overflow:hidden}
+#atlas #media>*{display:block;width:100%;height:100%;object-fit:contain}
+#atlas #tracer{position:fixed;inset:0;pointer-events:none}
+#lab #atlas .mark{position:absolute;transform:translate(-50%,-50%);font-size:13px;background:#fff9e8f5;color:#193c36;padding:6px 11px;border:1px solid #59624944;min-height:32px;border-radius:24px;box-shadow:0 2px 10px #46210826}
+#lab #atlas .mark.selected{background:#194e45;color:white}
+#lab #atlas .target{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;background:radial-gradient(circle,#fff9cc 8%,#f6ae38 26%,#fbb84347 30%,#fff9dfaa 54%,#144d4966 60%,transparent 64%);border:none;padding:0;animation:waterLight 1.65s linear infinite;border-radius:50%}
+@keyframes waterLight{50%{box-shadow:0 0 0 6px #ffaa3950,0 0 0 11px #fff9d766}}
+#atlas dialog{position:fixed;inset:0;margin:auto;width:min(90%,520px);padding:22px;line-height:1.75;background:var(--paper);color:var(--dark);border:0;border-radius:14px}
+#atlas dialog::backdrop{background:#07262288}
+#atlas dialog a{color:#914520}
+@media(max-width:850px) and (min-height:550px),(max-width:630px){
+#atlas #tabs{bottom:max(16px,env(safe-area-inset-bottom));right:50%;width:min(94%,620px);transform:translateX(50%);padding:15px 18px}
+#atlas #folio{font-size:11px;letter-spacing:1px}
+#atlas #titleLine{margin:2px 0 4px}#atlas #specName{font-size:21px}
+#atlas #note{font-size:14px;line-height:1.45}#atlas #howto{padding-top:6px;margin:7px 0}
+#lab #atlas #swap img{display:none}
+#lab #atlas button{font-size:13px;padding:7px 10px;min-height:36px}
+#atlas #atop{gap:2px;top:max(12px,env(safe-area-inset-top))}
+#atlas #actions{margin-top:7px}
+#lab #atlas #refs svg{display:none}
+#lab #atlas .mark{font-size:12px}
+}
+@media(max-height:630px),(max-width:370px){
+#atlas #tabs{padding:12px 15px}
+#atlas #tabs:after,#atlas #folio,#lab #atlas #swap img{display:none}
+#lab #atlas button{min-height:32px;padding:6px 9px;font-size:12px}
+#atlas #atop{top:6px}#atlas #titleLine{margin:1px 0 4px}#atlas #specName{font-size:18px}
+#atlas #howto,#atlas #note{font-size:13px;line-height:1.4}
+#atlas #howto{padding-top:6px;margin:6px 0}
+#atlas #actions{margin-top:6px}
+#atlas #tabs{width:min(94%,580px)}
+}
+@media(min-width:631px) and (max-height:630px){
+#atlas #tabs{right:2vw;bottom:46%;transform:translateY(50%);width:36vw;min-width:243px}
+}
+</style>
+<div id="atlas">
+<div id="atop"><button id="fold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5L8 12l7 7"/></svg>回书页</button><div id="swap"></div><button id="refs">来源</button></div>
+<div id="tracer"></div>
+<div id="media" hidden><video id="reel" loop muted playsinline></video><img id="still" alt="细胞电镜影像"></div>
+<aside id="tabs"><div id="folio"></div><div id="titleLine"><span id="specName"></span><span id="seal" hidden>已观察</span></div>
+<div id="note" aria-live="polite"></div><div id="howto"></div><div id="ctrl"></div><div id="actions"></div></aside>
+<dialog id="cite"><b>实拍素材与手绘模型</b><p>模型用于展示形状与运动，颜色、尺寸、运动速度不代表实测值。不同样本不按同一比例展示。</p>
+<p><a href="https://commons.wikimedia.org/wiki/File:Stoma_with_Accompanying_Guard_Cells.jpg" target="_blank" rel="noopener">小白菜叶片气孔</a> · Charles Tschirhart · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>
+<a href="https://commons.wikimedia.org/wiki/File:Red_White_Blood_cells.jpg" target="_blank" rel="noopener">血细胞着色电镜照片</a> · NCI-Frederick 电子显微镜中心 · 公有领域</p>
+<p><a href="https://commons.wikimedia.org/wiki/File:Paramecium_bursaria.ogv" target="_blank" rel="noopener">绿草履虫</a>（00:02–00:22）与 <a href="https://commons.wikimedia.org/wiki/File:Euglena_metaboly_and_swimming_movement.ogv" target="_blank" rel="noopener">眼虫</a>（00:12–00:33）· Deuterostome · 录像节选、转码与截帧沿用 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p><button id="closeCite">继续观察</button></dialog></div>
+<style>
+#lab:not(.atlas) #wash,#lab:not(.atlas) #ink{display:none}
+#lab.atlas #wash,#lab.atlas #ink{pointer-events:none}
+</style>
+<style>
+#lab #atlas #tracer button:active,#lab #atlas #tracer button:hover{transform:translate(-50%,-50%)}
+#lab #atlas #tracer .target:hover{background:radial-gradient(circle,#fff9cc 8%,#f6ae38 26%,#fbb84347 30%,#fff9dfaa 54%,#144d4966 60%,transparent 64%)}
+#lab.atlas #tracer button{touch-action:none;pointer-events:auto}
+#lab #atlas #tracer .mark:hover{color:#fff6cd;background:#184f48}
+</style>
