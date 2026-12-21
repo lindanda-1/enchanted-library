@@ -91,12 +91,16 @@ def encode(data):
     return base64.b64encode(data).decode('ascii')
 
 
-def build(source, output, partial, web=False, prints=None, showcase=False):
+def build(source, output, partial, web=False, prints=None, showcase=False, personal_preview=False):
     if output.suffix != '.html' or ROOT in output.resolve().parents:
         raise ValueError('Use a new private HTML file outside the checkout')
     if output.exists():
         raise FileExistsError(output)
-    if web != showcase or (web and partial):
+    if personal_preview:
+        if web or showcase or not partial or (output.parent.exists() and any(output.parent.iterdir())):
+            raise ValueError('Use --personal-preview --allow-partial with an empty private directory')
+        web=True
+    elif web != showcase or (web and partial):
         raise ValueError('Only studio materials are allowed on the web. Use --web --showcase.')
     if showcase:
         if not web or (output.parent.exists() and any(output.parent.iterdir())):
@@ -109,10 +113,13 @@ def build(source, output, partial, web=False, prints=None, showcase=False):
         files = {}
     else:
         books, files = scan(source, partial)
+    if personal_preview:
+        for b in books:
+            b['allowLocalPdf'] = True
     kx, illustrations = science.edition(prints or HERE / '.science-prints')
     books.insert(1,kx)
     files.update(illustrations)
-    lab = science.lab_document(web).encode()
+    lab = science.lab_script(web).encode()
     script = '\n'.join([
         "'use strict'; (() => {",
         'const books = ' + json.dumps(books, ensure_ascii=False) + ';',
@@ -132,9 +139,12 @@ def build(source, output, partial, web=False, prints=None, showcase=False):
     start, end = html.split('<!-- PAGES -->')
     output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if web:
-        # Only original science faces and the original V3 video set are web assets.
-        if set(files) != {f'kx/{n}.jpg' for n in range(1,14)}:
-            raise ValueError('Unexpected file in public edition')
+        # A private preview may use only the individually verified local records.
+        allowed = {f'kx/{n}.jpg' for n in range(1,14)}
+        if personal_preview:
+            allowed.update(row.split()[1] for row in read(HERE/'pages.sha256').splitlines())
+        if set(files) != allowed:
+            raise ValueError('Missing or unexpected page in the selected web edition')
         (output.parent/'pdfjs').mkdir(mode=0o700)
         for name in ('pdf.min.mjs','pdf.worker.min.mjs','LICENSE'):
             shutil.copyfile(ROOT/'vendor'/'pdfjs'/name,output.parent/'pdfjs'/name)
@@ -146,7 +156,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False):
             dest = output.parent / name
             dest.parent.mkdir(mode=0o700, exist_ok=True)
             shutil.copyfile(path,dest)
-        (output.parent / 'lab.html').write_bytes(lab)
+        (output.parent / 'science.js').write_bytes(lab)
         (output.parent / 'desk.png').write_bytes((HERE / 'desk.png').read_bytes())
         start=start.replace('data:image/png;base64,'+encode((HERE/'desk.png').read_bytes()), 'desk.png')
         files = {}
@@ -161,8 +171,8 @@ def build(source, output, partial, web=False, prints=None, showcase=False):
             f.write(base64.b64encode(data))
             f.write(b'</script>\n')
         if not web:
-            f.write(b'<script id="science-lab" type="application/octet-stream">')
-            f.write(base64.b64encode(lab))
+            f.write(b'<script>')
+            f.write(lab)
             f.write(b'</script>')
         f.write(end.encode())
     print(output, output.stat().st_size, 'bytes')
@@ -176,5 +186,7 @@ if __name__ == '__main__':
     parser.add_argument('--web', action='store_true', help='Build studio-only public test in an empty directory')
     parser.add_argument('--prints', type=Path, help='Private cache for the 13 original V3 science faces')
     parser.add_argument('--showcase',action='store_true',help='Host originals from the studio only, no textbook images')
+    parser.add_argument('--personal-preview',action='store_true',
+                        help='Verified partial books for a dedicated owner-only preview. Never publish publicly.')
     args = parser.parse_args()
-    build(args.source, args.output, args.allow_partial, args.web, args.prints, args.showcase)
+    build(args.source, args.output, args.allow_partial, args.web, args.prints, args.showcase, args.personal_preview)

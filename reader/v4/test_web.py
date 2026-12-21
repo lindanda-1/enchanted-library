@@ -1,5 +1,6 @@
-"""Check a studio-only build over loopback. Never point this at personal files."""
+"""Test studio or explicitly selected owner-only builds over loopback."""
 import argparse
+import hashlib
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,21 +20,29 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
-def check_package(folder):
+def check_package(folder, personal=False):
     actual = {f.relative_to(folder).as_posix() for f in folder.rglob('*') if f.is_file()}
-    expected = {'index.html', 'lab.html', 'desk.png', *MOVIES}
+    expected = {'index.html', 'science.js', 'desk.png', *MOVIES}
     expected.update(['pdfjs/pdf.min.mjs','pdfjs/pdf.worker.min.mjs','pdfjs/LICENSE'])
     expected.update(f'kx/{n}.jpg' for n in range(1, 14))
+    if personal:
+        hashes = Path(__file__).with_name('pages.sha256').read_text().splitlines()
+        for row in hashes:
+            digest, name = row.split()
+            assert hashlib.sha256((folder/name).read_bytes()).hexdigest()==digest, name
+            expected.add(name)
+        print('Verified',len(hashes),'original JPEGs against the edition manifest')
     assert actual == expected, actual ^ expected
     html = (folder / 'index.html').read_text()
     assert 'application/octet-stream' not in html
-    assert not re.search(r'(yw|sx)/[0-9]+\.jpg|1211001502191|1221001502141', html)
+    if not personal:
+        assert not re.search(r'(yw|sx)/[0-9]+\.jpg|1211001502191|1221001502141', html)
     for name in MOVIES:
         assert (folder/name).read_bytes() == (ROOT/'docs'/name).read_bytes()
-    print('Package verified, studio assets only. All four V3 movies match.')
+    print('Package verified. All four V3 movies match.')
 
 
-def run(browser, origin, mobile, capture, labs):
+def run(browser, origin, mobile, capture, labs, personal=False):
     viewport = {'width': 390, 'height': 844} if mobile else {'width': 1280, 'height': 800}
     ctx = browser.new_context(viewport=viewport, is_mobile=mobile, has_touch=mobile,
                               reduced_motion='reduce' if mobile else 'no-preference')
@@ -70,7 +79,11 @@ def run(browser, origin, mobile, capture, labs):
     mode('desk')
     expect(t.locator('#scene')).to_be_visible()
     shot('desk')
-    assert {urlsplit(url).path for url in requests} <= {'/', '/kx/1.jpg', '/desk.png'}, requests
+    initial = {'/', '/kx/1.jpg', '/desk.png'}
+    if personal:
+        initial.update(['/yw/1.jpg','/sx/1.jpg'])
+    assert {urlsplit(url).path for url in requests} == initial, requests
+    t.evaluate('window.activePaper=document.querySelector("#scene")')
     t.click('#help')
     for value in ['fluid', 'high', 'standard']:
         t.select_option('#quality', value)
@@ -81,13 +94,13 @@ def run(browser, origin, mobile, capture, labs):
       new MutationObserver(()=>states.push([document.body.dataset.mode,performance.now()]))
         .observe(document.body,{attributes:true,attributeFilter:['data-mode']});
     }""")
-    activate(*( (162,320) if mobile else (181,330) ))
+    activate(*( (131,387) if mobile else (210,497) ))
     mode('placed')
     t.wait_for_timeout(450)
     mode('placed')
     expect(t.locator('#title')).to_contain_text('科学')
     expect(t.locator('nav')).not_to_be_visible()
-    assert not any('lab.html' in url or '/kx/2.' in url for url in requests)
+    assert not any('science.js' in url or '/kx/2.' in url for url in requests)
     if not mobile:
         ms=t.evaluate('states[1][1]-states[0][1]')
         print('Selection duration including frame scheduling',round(ms),'ms')
@@ -123,7 +136,7 @@ def run(browser, origin, mobile, capture, labs):
         expect(t.locator('#number')).to_have_text('4–5 / 13')
         t.click('#prev')
         expect(t.locator('#number')).to_have_text('2–3 / 13')
-    assert not any('lab.html' in url for url in requests)
+    assert not any('science.js' in url for url in requests)
     t.emulate_media(reduced_motion='reduce')
     if labs:
         # Enter through the page illustration, then through each of the other five controls.
@@ -133,8 +146,11 @@ def run(browser, origin, mobile, capture, labs):
                 t.click('#activity')
             else:
                 activate(*( (202,395) if mobile else (855,370) ))
-            t.wait_for_selector('iframe:visible')
-            f=t.frames[1]
+            t.wait_for_selector('body.experiment')
+            f=t.locator('#scienceLayer')
+            assert not t.locator('iframe').count()
+            assert t.evaluate('activePaper===document.querySelector("#scene") && activePaper.isConnected')
+            expect(t.locator('#scene')).to_be_visible()
             expect(f.locator('#lab')).to_be_visible()
             t.wait_for_timeout(1800)
             if i<2:
@@ -143,7 +159,7 @@ def run(browser, origin, mobile, capture, labs):
                 assert before!=f.locator('#adjust').input_value()
             shot('lab'+str(i+1))
             f.locator(back).click()
-            t.wait_for_selector('#workshop',state='hidden')
+            t.wait_for_selector('body:not(.experiment)')
             expect(t.locator('#number')).to_contain_text(f'{2*i+3} / 13')
             assert t.locator('iframe').count()==0
             print(prefix,'science',i+1,'entered and returned')
@@ -162,8 +178,8 @@ def run(browser, origin, mobile, capture, labs):
     t.click('#return')
     mode('desk')
     # Physical book covers bypass saved positions. Returning a closed book must also work.
-    for key,name,coords in [('sx','数学',(61,312) if mobile else (116,311)),
-                            ('yw','语文',(290,354) if mobile else (330,435))]:
+    for key,name,coords in [('sx','数学',(130,412) if mobile else (210,539)),
+                            ('yw','语文',(165,323) if mobile else (283,400))]:
         activate(*coords)
         mode('placed')
         expect(t.locator('#title')).to_contain_text(name)
@@ -173,6 +189,9 @@ def run(browser, origin, mobile, capture, labs):
         mode('placed')
         t.click('#openBook')
         mode('read')
+        if personal:
+            turn_to(8 if mobile and key=='sx' else 9)
+            shot(key+'-original')
         position=t.inner_text('#number')
         t.click('#activity')
         selector='#verses button' if key=='yw' else '#positions button'
@@ -200,10 +219,11 @@ if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('folder',type=Path)
     cli.add_argument('--capture',type=Path)
+    cli.add_argument('--personal',action='store_true',help='Require owner-only edition and validate each original')
     cli.add_argument('--quick',action='store_true',help='Skip the six experiments and video decoders')
     cli.add_argument('--only',choices=['desktop','phone'])
     args=cli.parse_args()
-    check_package(args.folder)
+    check_package(args.folder,args.personal)
     handler=partial(QuietHandler,directory=str(args.folder))
     with ThreadingHTTPServer(('127.0.0.1',0),handler) as server,sync_playwright() as p:
         Thread(target=server.serve_forever,daemon=True).start()
@@ -212,5 +232,5 @@ if __name__=='__main__':
         for mobile in [False,True]:
             if args.only and mobile != (args.only=='phone'):
                 continue
-            run(browser,f'http://127.0.0.1:{server.server_port}/',mobile,args.capture,not args.quick)
+            run(browser,f'http://127.0.0.1:{server.server_port}/',mobile,args.capture,not args.quick,args.personal)
         browser.close()

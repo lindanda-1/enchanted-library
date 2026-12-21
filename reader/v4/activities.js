@@ -1,6 +1,6 @@
 // The reader owns book position, the original experiment owns its 3D cameras.
 const workshop=$('workshop'), activity=$('activity');
-let activeFrame=null,disposeActivity=null;
+let disposeActivity=null;
 function updateActivity() {
   const number=pages[0], lesson=Math.floor(number/2);
   let label='',action;
@@ -34,43 +34,62 @@ function leaveActivity(){
   if(workshop.open)workshop.close();
 }
 workshop.onclose=()=>{
-  activeFrame=null;
+
   if(disposeActivity)disposeActivity();
   disposeActivity=null;
   workshop.replaceChildren();
   redraw();
 };
-addEventListener('message',event=>{
-  if(activeFrame && event.source===activeFrame.contentWindow && event.data==='shiguang:close-lab')leaveActivity();
-});
-function openLab(index,left) {
-  if(workshop.open)return;
+const scienceLayer=$('scienceLayer'),liftedInk=new Map();
+let scienceLab=null,scienceActive=false;
+function updateInk(faces) {
+  for(const map of liftedInk.values())map.dispose();
+  liftedInk.clear();
+  for(const [page,picture] of faces){
+    const map=new THREE.CanvasTexture(picture);
+    map.colorSpace=THREE.NoColorSpace;
+    liftedInk.set(page,map);
+  }
+  drawRead(book,pages);
+}
+function returnFromLab(){
+  if(!scienceActive)return;
+  scienceActive=false;
+  scienceLayer.hidden=true;
+  $('stage').inert=false;
+  document.body.classList.remove('experiment');
+  busy=false;
+  updateInk(new Map());
+  redraw();
+}
+function projectOnPaper([x,y,z]){
+  const px=pages.length===1?(x<0?-.0001:.0001):x;
+  const point=new THREE.Vector3(px,y,z).project(eye);
+  return [(1+point.x)*innerWidth/2,(1-point.y)*innerHeight/2];
+}
+async function openLab(index,left) {
+  if(scienceActive||busy||!book?.lessons)return;
   if(!renderer){message('此实验需要浏览器支持 WebGL');return;}
-  workshop.innerHTML='<div class="labWait"><div><small>微观世界　/　0'+(index+1)+'</small><h2>'+book.lessons[index]+'</h2><p>正在准备实验器材…</p><button class="go">回到书页</button></div></div>';
-  workshop.querySelector('button').onclick=leaveActivity;
-  workshop.showModal();
-  const frame=document.createElement('iframe');
-  frame.title=book.lessons[index];
-  frame.allow='autoplay; fullscreen';
-  activeFrame=frame;
-  frame.onload=async()=>{
-    if(activeFrame!==frame)return;
-    try {
-      const ok=await frame.contentWindow.openExperiment(index,left,muted);
-      if(activeFrame!==frame)return;
-      if(!ok)throw Error('WebGL unavailable');
-      frame.style.visibility='visible';
-      frame.focus();
-      workshop.querySelector('.labWait').hidden=true;
-    }catch(e){
-      if(activeFrame===frame)workshop.querySelector('p').textContent='实验器材加载失败，请检查 WebGL 后重试。';
+  busy=scienceActive=true;
+  const waiting=setTimeout(()=>activity.textContent='准备中…',250);
+  try{
+    if(!scienceLab){
+      if(!window.mountScience)await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.onload=resolve;script.onerror=reject;
+        script.src='science.js';document.head.append(script);
+      });
+      scienceLab=window.mountScience(scienceLayer,{
+        canvas,room:$('room'),sound,clamp,smooth,mix,W,D,width:()=>unit,
+        aspectCorrection:()=>1080/(768*D*Math.sin(mix(1.393,Math.PI/2,viewBlend))),
+        project:projectOnPaper,paper:updateInk,returned:returnFromLab
+      });
     }
-  };
-  const packed=$('science-lab');
-  if(packed){
-    const data=atob(packed.textContent),bytes=new Uint8Array(data.length);
-    for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i);
-    frame.srcdoc=new TextDecoder().decode(bytes);
-  }else frame.src='lab.html';
-  workshop.append(frame);
+    scienceLayer.hidden=false;
+    if(!await scienceLab.open(index,left))throw Error('Cannot lift object');
+    $('stage').inert=true;
+    document.body.classList.add('experiment');
+  }catch(err){
+    console.error(err);returnFromLab();message('无法加载实验，请检查网络与 WebGL');
+  }finally{clearTimeout(waiting);}
 }

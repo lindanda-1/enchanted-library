@@ -76,10 +76,65 @@ def edition(folder):
     return info,images
 
 
-def lab_document(web=False):
-    source = (ROOT/'docs/index.html').read_text() if web else original()
-    doc = insert(source, 'window.__qa=', (HERE / 'lab.js').read_text())
-    return insert(doc, '</head>', '''<style>
-    #shelf,body>header,#tip,#nav,#hint{display:none!important}
-    #room{background-image:none!important;background-color:#785333}
-    </style>''')
+def lab_script(web=False):
+    """Reuse the V3 module bodies, with the actual V4 page as their camera target."""
+    src = ROOT/'src'
+    def read(path):
+        return (src/path).read_text(encoding='utf-8')
+
+    def adapt(body,old,new):
+        if body.count(old)!=1:
+            raise ValueError('V3 adapter mismatch: '+old)
+        return body.replace(old,new)
+
+    shell=read('index.html')
+    ui=shell.split('</head><body>',1)[1].split('<script>',1)[0]
+    for sub in ('atlas','onion','microscope'):
+        ui=adapt(ui,'@@ui/'+sub+'.html@@',read('ui/'+sub+'.html'))
+    studio=read('ui/studio.html')
+    ui+='<div hidden id="shine"></div>'+studio[studio.index('<style>\n#lab.learning'):]
+    ui+='''<style>
+      :host{--bookSerif:"Songti SC",serif;color:#fff;font:16px system-ui}
+      *{box-sizing:border-box}
+      [hidden],#tip{display:none!important}
+      #lab{background:transparent!important}
+      button{cursor:pointer}
+      #lab>canvas{touch-action:none}
+      #lab #bench{pointer-events:none}
+      #lab.micro.viewing #bench{pointer-events:auto}
+    </style>'''
+    engine=read('engine.js')
+    engine=engine[engine.index('function texturePage('):]
+    for name in ['art','models','illustrations','optics','microscope','onion','atlas','discover']:
+        engine+='\n'+read(name+'.js')+'\n'
+    # Print coordinates must remain well-defined in the one-page phone layout.
+    # V3 inferred a page width from the distance to a centred spine.
+    for old,new in [
+        ('2*(ax-w/2)*642','2*pageRadius()*642'),
+        ('goalY=goalX*1.45','goalY=goalX*reader.aspectCorrection()'),
+        ('Math.abs(origin[0]-w/2)*.2','pageRadius()*.2'),
+        ('(ox-w/2)*.185','pageRadius()*.185'),
+        ('(ax-w/2)*.0047','pageRadius()*.0047'),
+        ('(ax-w/2)*1.57','pageRadius()*1.57'),
+        ('Math.abs(ox-w/2)*.0065','pageRadius()*.0065'),
+        ('Math.abs(ox-w/2)*1.92','pageRadius()*1.92'),
+        ('const pic=new Image(),scene','const pic=onionPhoto,scene'),
+        ("addEventListener('resize',()=>{if(!panel.hidden)paint()})",''),
+    ]:
+        engine=adapt(engine,old,new)
+    # Reuse the same video and license metadata as tools/build.py.
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('v3_build',ROOT/'tools/build.py')
+    v3=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(v3)
+    engine=adapt(engine,'@@stream@@',read('stream-online.js' if web else 'stream-offline.js'))
+    engine=adapt(engine,'@@media@@',v3.media(not web))
+    def expand(match):
+        tag=match.group(1)
+        if not tag.startswith('base64:'):
+            raise ValueError(tag)
+        return v3.b64(ROOT/'assets'/tag[7:])
+    engine=v3.TOKENS.sub(expand,engine)
+    js=(HERE/'lab.js').read_text()
+    js=adapt(js,'/* SCIENCE UI */',json.dumps(ui,ensure_ascii=False))
+    return adapt(js,'/* SCIENCE ENGINE */','const onionPhoto=new Image();\n'+engine)

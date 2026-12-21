@@ -191,12 +191,12 @@ $('number').onclick=()=>{
   content.querySelector('form').onsubmit=e=>{e.preventDefault();panel.close();jump(input.valueAsNumber);};
 };
 $('help').onclick=()=>{
-  openPanel('魔法藏书阁 · V4.1 试验版',
+  openPanel('魔法藏书阁 · V4.1.1',
   '<div class="quality">画质 <select id="quality" aria-label="画质"><option value="high">高清</option><option value="standard">标准</option><option value="fluid">流畅</option></select></div>'+
   '<p>点书堆取书，等书落稳后点封面打开。从「我的书签」取书可继续上次阅读。</p>'+
   '<p>轻点左右书页或拖动书角翻页。点底部页码可以跳转。放大后可拖动原页。</p>'+
   '<p>键盘左右键翻页，Esc 退出当前视图。</p>'+
-  '<p>《科学 · 微观世界》沿用拾光书桌的六课互动实验。点书页插图或「做实验」进入，退出后回到原页。</p>'+
+  '<p>《科学 · 微观世界》沿用拾光书桌的六课互动实验。点书页插图或「做实验」，模型从纸面升起，结束后收回原位。</p>'+
   (books.some(b=>b.sample||b.pdf)?'<b>五年级下册 · 互动体验</b><p>语文《村晚》和数学《观察物体（三）》为原创讲解。可从书签下方选择自己的 PDF，原页仅在当前设备显示。</p>':'<b>五年级下册 · 人民教育出版社</b>')+
   books.filter(b=>!b.lessons&&!b.sample&&!b.pdf).map(b=>'<p>'+b.subject+'　'+b.pages.length+' / '+b.total+' 张'+
     (b.missing.length?'，缺第 '+gaps(b)+' 张':'')+'<br>电子教材编号 '+b.code+'</p>').join('')+
@@ -280,6 +280,7 @@ view.onpointermove=e=>{
 };
 view.onpointerup=view.onpointercancel=()=>{pan=null;};
 addEventListener('keydown',e=>{
+  if(scienceActive){if(e.key==='Escape')scienceLab?.close();return;}
   if(detail.open||panel.open||workshop.open||!book||busy||drag)return;
   if(e.key==='Escape')putBack();
   if(!pages.length){
@@ -291,6 +292,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('resize',async()=>{
   size();
+  if(scienceActive){drawRead(book,pages);scienceLab?.resize();return;}
   if(busy)return;
   press=null;drag=null;
   if(!book||!pages.length){redraw();return;}

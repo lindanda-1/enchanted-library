@@ -132,7 +132,7 @@ def exercise(chromium, url, mobile, books, capture, fallback=False):
     page.wait_for_selector('body[data-mode="desk"]')
     for b in books:
         yw = b['key'] == 'yw'
-        x, y = ((292, 355) if yw else (55, 305)) if mobile else ((325, 465) if yw else (114, 302))
+        x, y = ((165, 323) if yw else (130, 412)) if mobile else ((283, 400) if yw else (210, 539))
         if mobile:
             page.touchscreen.tap(x, y)
         else:

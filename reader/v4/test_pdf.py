@@ -1,4 +1,4 @@
-"""Exercise own local PDFs via file chooser. Serve only the studio build."""
+"""Exercise own local PDFs via file chooser. Bind only to loopback."""
 import argparse
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -87,13 +87,16 @@ def run(browser,origin,opts,mobile):
     page.click('#importPdf')
     page.click('.remove')
     page.click('#removePdf')
-    expect(page.locator('#yw')).to_contain_text('村晚')
+    expect(page.locator('#yw')).to_contain_text('取出课本' if opts.personal else '村晚')
     page.reload()
     wait_desk()
-    expect(page.locator('#yw')).to_contain_text('村晚')
+    expect(page.locator('#yw')).to_contain_text('取出课本' if opts.personal else '村晚')
     assert not errors,errors
     requested={urlsplit(u).path for u in urls}
-    assert requested <= {'/','/desk.png','/kx/1.jpg','/pdfjs/pdf.min.mjs','/pdfjs/pdf.worker.min.mjs'},requested
+    allowed={'/','/desk.png','/kx/1.jpg','/pdfjs/pdf.min.mjs','/pdfjs/pdf.worker.min.mjs'}
+    if opts.personal:
+        allowed.update(['/yw/1.jpg','/sx/1.jpg'])
+    assert requested <= allowed,requested
     print(page.viewport_size,'wrong edition rejected, cache, no-cache, resume, removal and request allowlist OK')
     ctx.close()
 
@@ -104,8 +107,9 @@ if __name__=='__main__':
         cli.add_argument(field,type=Path)
     cli.add_argument('--yw-count',type=int,default=10)
     cli.add_argument('--sx-count',type=int,default=10)
+    cli.add_argument('--personal',action='store_true')
     opts=cli.parse_args()
-    check_package(opts.folder)
+    check_package(opts.folder,opts.personal)
     with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(opts.folder))) as srv,sync_playwright() as p:
         threading.Thread(target=srv.serve_forever,daemon=True).start()
         browser=p.chromium.launch(executable_path=shutil.which('chromium'),args=['--enable-unsafe-swiftshader'])

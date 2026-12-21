@@ -1,6 +1,6 @@
 // Browser-only reader. The document and all rendered page blobs stay on this device.
 const localBooks=(()=>{
-  const defaults=new Map(books.filter(b=>b.sample).map(b=>[b.key,{...b}]));
+  const defaults=new Map(books.filter(b=>b.sample||b.allowLocalPdf).map(b=>[b.key,{...b}]));
   const button=$('importPdf');
   let module, candidate=null, generation=0;
   function store(key,operation,value){
@@ -50,7 +50,7 @@ const localBooks=(()=>{
       const name=(file.name+' '+(meta.info.Title||'')).replace(/\s+/g,'');
       if(/上册|上学期|[一二三四六七八九12346789]年级/.test(name)||
         name.includes(b.key==='yw'?'数学':'语文'))throw Error('书名与所选科目或五年级下册不符');
-      return {...defaults.get(b.key),sample:false,pdf:doc,total,
+      return {...defaults.get(b.key),sample:false,pdf:doc,total,missing:[],
         pages:Array.from({length:total},(_,i)=>i+1),chapters:await outline(doc),
         code:'pdf-'+b.key+'-'+doc.fingerprints[0]};
     }catch(e){
@@ -104,9 +104,7 @@ const localBooks=(()=>{
     }
     const m=models.find(m=>m.b===b);
     m.body.place(0,b,paperDepth(b));
-    m.spine.position.y=(paperDepth(b)+.012)/2;
-    m.spine.scale.z=(paperDepth(b)+.010)/.058;
-    if(m.tab)m.tab.position.y=paperDepth(b)+.021;
+    fitBinding(m.spine,b);
     m.top.updatePage(b,1,'cover');
     if(old.pdf)await old.pdf.destroy().catch(()=>{});
   }
@@ -167,12 +165,12 @@ const localBooks=(()=>{
   }
   function menu(){
     if(book||busy)return;
-    openPanel('我的本地教材','<p>只在本机解析，不上传文件。请选择有权使用的五年级下册 PDF。导入后可随时恢复原创课。</p>'+
+    openPanel('我的本地教材','<p>只在本机解析，不上传文件。请选择有权使用的五年级下册 PDF。导入后可随时恢复原书。</p>'+
       '<div id="localSlots"></div><div id="pdfPreview" aria-live="polite"></div>');
     for(const b of books.filter(b=>defaults.has(b.key))){
       const row=document.createElement('div');
       row.className='localRow';
-      row.innerHTML='<b>'+b.subject+'</b><span>'+(b.pdf?b.total+' 张':'原创课')+'</span>'+
+      row.innerHTML='<b>'+b.subject+'</b><span>'+(b.pdf?b.total+' 张':b.sample?'原创课':'原书 '+b.pages.length+' 张')+'</span>'+
         '<input type="file" accept="application/pdf,.pdf" hidden id="file-'+b.key+'">'+
         '<button class="go">'+(b.pdf?'更换':'导入')+'</button>'+(b.pdf?'<button class="remove">移除</button>':'');
       const input=row.querySelector('input');
@@ -181,13 +179,13 @@ const localBooks=(()=>{
       if(b.pdf)row.querySelector('.remove').onclick=()=>{
         discard();
         $('pdfPreview').innerHTML='<p>移除此浏览器中的'+b.subject+'教材缓存？设备中的源文件会保留。</p>'+
-          '<button class="go" id="removePdf">移除并恢复原创课</button>';
+          '<button class="go" id="removePdf">移除并恢复原书</button>';
         $('removePdf').onclick=async()=>{
           busy=true;panel.close();
           try{
             await store(b.key,'delete');
             await install(b,defaults.get(b.key));
-            message('已恢复原创课');
+            message('已恢复原书');
           }catch{message('清除失败，请检查浏览器存储权限');}
           finally{resetDesk();}
         };

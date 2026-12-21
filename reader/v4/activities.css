@@ -84,3 +84,6 @@
  #notes:has(#importPdf:not([hidden])){top:76%}
  #marks button{min-height:32px;height:32px}
 }
+#scienceLayer{position:fixed;inset:0;z-index:8;pointer-events:auto}
+.experiment #stage header,.experiment #stage nav{opacity:0;visibility:hidden}
+#stage header,#stage nav{transition:opacity .24s ease}

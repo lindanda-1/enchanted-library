@@ -10,7 +10,9 @@ function paperDepth(b) {
   // A small minimum keeps thin workbooks legible at desk scale.
   return .024+Math.ceil(b.total/2)*.105/185;
 }
-const thickness=b=>paperDepth(b)+.023;
+// Account for the reinforced binding and make the spines usable touch targets.
+const displayHeight=b=>.108+.66*paperDepth(b);
+const thickness=b=>displayHeight(b)+.012;
 let renderer, unit, middle, currentHover, hoverAmount = 0;
 try {
   renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
@@ -31,13 +33,15 @@ function size() {
 }
 function camera(zoom,coverLift=0,travel=1) {
   const w=innerWidth,h=innerHeight, small=h<=460;
-  const resting=portrait()? Math.min(w*.397,h*.247) : Math.min(w*.211,h*.392);
+  const placed=smooth((travel-.12)/.82);
+  const stack=portrait()?Math.min(w*.451,h*.247):Math.min(w*.216,h*.407);
+  const resting=mix(stack,portrait()?Math.min(w*.52,h*.305):Math.min(w*.211,h*.392),placed);
   const reading=Math.min((w-(single()?22:52))/(single()?1:2),(h-(small?128:162))/D);
   unit=mix(resting,reading,zoom)*(1-.045*coverLift);
-  const center=portrait()?mix(.393,.477,smooth(travel)):.57;
+  const center=portrait()?mix(.461,.477,placed):mix(.626,.557,placed);
   middle=mix(h*center,h*.5-(small?2:5),zoom);
   const tilt=mix(1.393,Math.PI/2,viewBlend);
-  const angle=mix(.89,tilt,zoom)+.061*coverLift*(1-viewBlend);
+  const angle=mix(mix(.435,.89,placed),tilt,zoom)+.061*coverLift*(1-viewBlend);
   const r=mix(5.7,8.5+viewBlend*16,zoom)+2*coverLift;
   eye.aspect=w/h;
   eye.fov=360/Math.PI*Math.atan(h/(2*r*unit));
@@ -182,7 +186,7 @@ function sheet(parent,back=false) {
   parent.add(obj);
   function updatePage(b,n,style,side=1,shade=0) {
     obj.visible=true;
-    material.map=texture(b,n).map;
+    material.map=(b.lessons&&liftedInk.get(n))||texture(b,n).map;
     gloss.value=style==='cover'?.85:0;
     grain.value=style==='cover'?.11:.19*(1-viewBlend);
     for(let k=0;k<data.pos.length;k+=3){
@@ -211,42 +215,52 @@ function sheet(parent,back=false) {
   }
   return {obj,data,updatePage,gloss};
 }
-// A woven index ribbon remains on the exposed edge of a lower volume.
-// Retract it on selection so no pixels of a reading cover are obscured.
-function ribbon(root,b) {
-  const map=painted(144,376,g=>{
-    g.beginPath();g.moveTo(0,0);g.lineTo(144,0);g.lineTo(144,376);
-    g.lineTo(72,336);g.lineTo(0,376);g.closePath();g.clip();
-    const band=g.createLinearGradient(0,0,144,0);
-    ['#372411',b.color,b.color,'#231d18'].forEach((v,i)=>band.addColorStop([0,.12,.85,1][i],v));
-    g.fillStyle=band;g.fillRect(0,0,144,376);
-    g.fillStyle='#fff0c71a';
-    for(let y=0;y<376;y+=4)g.fillRect(0,y,144,1);
-    g.fillStyle='#ffe3a2';g.fillRect(13,0,2,376);g.fillRect(129,0,2,376);
-    g.font='bold 91px '+serif;g.fillStyle='#fff2ca';g.textAlign='center';
-    g.fillText(b.subject[0],72,144);g.fillText(b.subject[1],72,255);
+// A curved glued binding, with a legible imprint and a continuous linen edge.
+// The long edge faces the reader. The cover and the binding pick the same book.
+function bindingMesh(b) {
+  const ink=painted(1536,144,g=>{
+    const stain=g.createLinearGradient(0,0,0,144);
+    const colors={yw:['#984222','#c46135','#843219'],sx:['#16425a','#287594','#14374a'],kx:['#123732','#236151','#112f2b']};
+    const [mid,lit,dark]=colors[b.key]||[b.color,b.color,'#201812'];
+    [dark,lit,mid,mid,dark].forEach((tone,i)=>stain.addColorStop([0,.12,.33,.72,1][i],tone));
+    g.fillStyle=stain;g.fillRect(0,0,1536,144);
+    for(let x=0;x<1536;x+=3){g.fillStyle=x%4?'#17130711':'#fff5c50e';g.fillRect(x,0,1,144);}
+    g.fillStyle='#f6ce87';
+    for(const x of [82,95,1388,1401])g.fillRect(x,0,5,144);
+    g.fillRect(171,70,250,3);g.fillRect(1090,70,220,3);
+    g.shadowColor='#140c03';g.shadowOffsetY=3;g.shadowBlur=2;
+    g.fillStyle='#fff2c9';g.font='bold 87px '+serif;g.textAlign='center';
+    g.fillText(b.subject.split('').join(' '),595,101);
+    g.font='600 57px '+serif;
+    g.fillText(b.lessons?'微 观 世 界':'五年级 · 下册',890,94,335);
   });
-  const tab=new THREE.Mesh(new THREE.PlaneGeometry(.136,.35),
-    new THREE.MeshBasicMaterial({map,transparent:true,alphaTest:.5}));
-  tab.rotation.x=-Math.PI/2;tab.position.set(-.374,paperDepth(b)+.021,-D/2+.158);
-  root.add(tab);return tab;
+  const geometry=new THREE.PlaneGeometry(D+.008,1,6,20);
+  const p=geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const h=p.getY(i),z=p.getX(i);
+    p.setXYZ(i,-.498-.018*Math.sqrt(Math.max(0,1-4*h*h)),h,z);
+  }
+  p.needsUpdate=true;
+  geometry.computeVertexNormals();
+  const spine=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:ink,side:THREE.DoubleSide}));
+  spine.userData.book=b;
+  return spine;
 }
-const models=books.map((b,i)=>{
-  const root=new THREE.Group(), body=block(root), top=sheet(root), shadow=drop(stage);
-  const spine=new THREE.Mesh(new THREE.CylinderGeometry(.029,.029,D+.002,24),
-     new THREE.MeshPhongMaterial({color:b.color,shininess:24,specular:0x35332f}));
-  spine.rotation.x=Math.PI/2;
-  spine.position.set(-.492,(paperDepth(b)+.012)/2,0);
-  spine.scale.z=(paperDepth(b)+.010)/.058;
-  spine.scale.x=.40;
+function fitBinding(spine,b) {
+  spine.scale.y=paperDepth(b)+.011;
+  spine.position.y=spine.scale.y*.5;
+}
+const models=books.map(b=>{
+  const root=new THREE.Group(),body=block(root),top=sheet(root),shadow=drop(stage);
+  const spine=bindingMesh(b);
+  fitBinding(spine,b);
   body.place(0,b,paperDepth(b));
   root.add(spine);
-
   flat(top.data,1,0);
   top.obj.position.x=-.5;
   top.obj.userData.book=b;
   stage.add(root);
-  return {b,root,top,shadow,body,spine,tab:i?ribbon(root,b):null};
+  return {b,root,top,shadow,body,spine};
 });
 const sun=new THREE.DirectionalLight(0xffecd3,2.1);
 sun.position.set(-1,3,-1);
@@ -254,63 +268,67 @@ stage.add(sun,new THREE.AmbientLight(0xffeddb,1.55));
 function pick(x,y) {
   if(!renderer)return books.find(b=>document.elementFromPoint(x,y)?.dataset.key===b.key);
   ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},eye);
-  return ray.intersectObjects(models.filter(m=>m.root.visible).map(m=>m.top.obj),false)[0]?.object.userData.book;
+  const targets=models.filter(m=>m.root.visible).flatMap(m=>[m.top.obj,m.spine]);
+  return ray.intersectObjects(targets,false)[0]?.object.userData.book;
 }
-// Positions are relative to the stack, in book widths. Keep a graspable strip
-// exposed on each volume. The narrower screen fans the stack on the same table.
+// The support height is the sum of the closed books underneath, in page widths.
+// The slight irregularity belongs to each volume, not a fan laid out on the table.
 function rest(i) {
-  const level=models.length-1-i, t=level/Math.max(models.length-1,1);
-  const x=portrait()? .495+(t-.5)*Math.min(.505,1.65*unit/innerWidth)
-    : .207+(t-.5)*Math.min(.109,.53*unit/innerWidth);
+  const x=(portrait()?.448:.245)-.5;
   const height=books.slice(i+1).reduce((sum,b)=>sum+thickness(b),0);
-  return {x:(x-.5)*innerWidth/unit,z:mix(-.243,.20,t),y:height,spin:mix(.085,-.09,t)};
+  return {x:x*innerWidth/unit+[-.006,.023,-.014][i%3],
+    z:[-.018,.026,0][i%3],y:height,spin:[1.255,1.304,1.256][i%3]};
 }
 function plainImage(b,n,x,y,spin=0) {
   const el=document.createElement('img');
-  el.src=src(n,b);el.dataset.key=b.key;el.alt=b.subject+'第'+n+'张';
+  el.src=b.pdf?texture(b,n).url:src(n,b);el.dataset.key=b.key;el.alt=b.subject+'第'+n+'张';
   Object.assign(el.style,{width:unit+'px',left:x+'px',top:y+'px',
     transform:'translate(-50%,-50%) rotate('+spin+'rad)'});
   plain.prepend(el);
+  return el;
 }
 function drawDesk(chosen=null,travel=0,zoom=0) {
   camera(zoom,0,travel);
   reading.visible=false;
   if(!renderer) plain.replaceChildren();
   const index=books.indexOf(chosen);
-  const shift=smooth((travel-.115)/.81);
-  const liftGroup=smooth(travel/.18)*(1-smooth((travel-.69)/.26));
-  const settle=smooth((travel-.74)/.22);
+  const shift=smooth((travel-.115)/.75);
+  const liftGroup=smooth(travel/.18)*(1-smooth((travel-.744)/.22));
+  const settle=smooth((travel-.76)/.21);
   const takeoff=smooth((travel-.10)/.25),land=smooth((travel-.67)/.30);
   const clearance=portrait()?smooth((travel-.29)/.46):zoom;
-  models.forEach(({b,root,top,shadow,tab},i)=>{
+  models.forEach(({b,root,top,shadow},i)=>{
     const p=rest(i),active=chosen===b, above=i<index;
     const hover=hoverAmount*(1-smooth(travel/.13));
     const nudge=currentHover===b ? hover : 0;
     const raised=i<books.indexOf(currentHover)?hover:0;
     const lift=active?takeoff*(1-land):0;
-    const x=(active?mix(p.x,0,shift):p.x-clearance*(innerWidth/unit+1.3)-.102*smooth(travel))-.036*nudge;
+    const x=(active?mix(p.x,0,shift):p.x-clearance*(innerWidth/unit+1.3)-.102*smooth(travel))+.061*nudge;
     // Push the remaining books aside as the bottom book slides across the wood.
     const slide=active?0:smooth((travel-.08)/.56);
-    const z=(active?mix(p.z,0,shift):p.z-.05*slide)+.076*nudge;
-    const spin=p.spin*(active?1-shift:1);
+    const z=(active?mix(p.z,0,shift):p.z-.05*slide)+.036*nudge;
+    const spin=p.spin*(active?1-smooth((travel-.35)/.55):1);
     const base=active?p.y*(1-land):p.y-(above?thickness(chosen)*settle:0);
-    const y=base+.098*lift+.015*nudge+.026*raised+(above?.215*liftGroup:0);
+    const y=base+.098*lift+.015*nudge+.026*raised+(above?.239*liftGroup:0);
     root.visible=shadow.visible=active||clearance<.99;
     if(!root.visible)return;
     if(!renderer){
-      plainImage(b,1,innerWidth*.5+x*unit,middle+z*unit*.8-y*unit,-spin);
+      const cover=plainImage(b,1,innerWidth*.5+x*unit,middle+z*unit*.8-y*unit,-spin);
+      const compression=1-.5*(active?1-shift:1);
+      const edge=Math.round(unit*displayHeight(b)*(active?1-shift:1));
+      cover.style.transform='translate(-50%,-50%) scaleY('+compression+') rotate('+(-spin)+'rad)';
+      cover.style.boxShadow='-'+edge*1.8+'px 0 '+b.color+', -'+(edge*2.1)+'px 0 14px #291608a0';
       return;
     }
-    if(tab) {
-      tab.visible=!portrait()&&(!active||shift<.9);
-      tab.material.opacity=active?1-smooth(shift/.9):1;
-    }
+    const bodyHeight=paperDepth(b)+.011;
+    root.scale.y=mix(displayHeight(b)/bodyHeight,1,active?smooth((travel-.32)/.6):0);
     root.position.set(x,y,z);
     root.rotation.set(-.044*lift,spin,.034*lift);
-    shadow.position.set(x+.16*y,.001+base*(active?1-shift:1),z+.11*y);
+    const liftOff=y-base;
+    shadow.position.set(x+.13*liftOff,.001+base*(active?1-shift:1),z+.16*liftOff);
     shadow.rotation.set(-Math.PI/2,spin,0,'YXZ');
     shadow.material.opacity=.87-.45*lift-.12*nudge-(above?.39*liftGroup:0);
-    shadow.scale.setScalar(1+.12*lift);
+    shadow.scale.setScalar(1.036+.12*lift);
     if(!top.obj.material.map) top.updatePage(b,1,'cover');
     top.gloss.value=.74+.52*lift+.26*nudge;
   });
