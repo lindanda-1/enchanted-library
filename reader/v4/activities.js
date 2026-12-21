@@ -54,6 +54,7 @@ function updateInk(faces) {
 }
 function returnFromLab(){
   if(!scienceActive)return;
+  windowView.reset();
   scienceActive=false;
   scienceLayer.hidden=true;
   $('stage').inert=false;
@@ -80,7 +81,7 @@ async function openLab(index,left) {
         script.src='science.js';document.head.append(script);
       });
       scienceLab=window.mountScience(scienceLayer,{
-        canvas,room:$('room'),sound,clamp,smooth,mix,W,D,width:()=>unit,
+        canvas,room:$('room'),windowView,reduced,sound,clamp,smooth,mix,W,D,width:()=>unit,
         aspectCorrection:()=>1080/(768*D*Math.sin(mix(1.393,Math.PI/2,viewBlend))),
         project:projectOnPaper,paper:updateInk,returned:returnFromLab
       });

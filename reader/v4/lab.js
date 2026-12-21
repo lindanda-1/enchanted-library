@@ -44,6 +44,7 @@ window.mountScience = function(host,reader) {
     async open(index,left){
       await ready;
       if(!Number.isInteger(index)||index<0||index>5||!panel.hidden)return false;
+      if(index===2)await reader.windowView.prepare(/* WINDOW URL */);
       spread=index;cw=innerWidth;ch=innerHeight;
       const [x,y]=hotspot();
       enterLab(index>=4&&left?cw-x:x,y);

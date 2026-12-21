@@ -87,3 +87,10 @@
 #scienceLayer{position:fixed;inset:0;z-index:8;pointer-events:auto}
 .experiment #stage header,.experiment #stage nav{opacity:0;visibility:hidden}
 #stage header,#stage nav{transition:opacity .24s ease}
+/* Window light behind the book, without blurring the paper or the instrument. */
+#windowView,#windowView .sunbeams{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#windowView img{position:absolute;max-width:none;mask-image:linear-gradient(#000 0 65%,transparent 89%);-webkit-mask-image:linear-gradient(#000 0 65%,transparent 89%)}
+#windowView .sunbeams{background:radial-gradient(ellipse at 25% 8%,#ffe19b55,transparent 46%),linear-gradient(117deg,transparent 22%,#fff4b416 26%,transparent 28%,#fffaca16 31%,transparent 37%),radial-gradient(ellipse at 50% 46%,transparent 45%,#30160338)}
+#windowView i{position:absolute;display:block;background:#fff6ce;border-radius:50%;box-shadow:0 0 8px 2px #ffe595aa;animation:windowDrift linear infinite;opacity:0}
+@keyframes windowDrift{0%{opacity:0;transform:translate(-1vw,6vh)}36%{opacity:.76}67%{opacity:.22}100%{opacity:0;transform:translate(2vw,-8vh)}}
+@media(prefers-reduced-motion:reduce){#windowView i{animation:none}}

@@ -22,7 +22,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 def check_package(folder, personal=False):
     actual = {f.relative_to(folder).as_posix() for f in folder.rglob('*') if f.is_file()}
-    expected = {'index.html', 'science.js', 'desk.png', *MOVIES}
+    expected = {'index.html', 'science.js', 'window.png', 'desk.png', *MOVIES}
     expected.update(['pdfjs/pdf.min.mjs','pdfjs/pdf.worker.min.mjs','pdfjs/LICENSE'])
     expected.update(f'kx/{n}.jpg' for n in range(1, 14))
     if personal:
@@ -37,6 +37,7 @@ def check_package(folder, personal=False):
     assert 'application/octet-stream' not in html
     if not personal:
         assert not re.search(r'(yw|sx)/[0-9]+\.jpg|1211001502191|1221001502141', html)
+    assert (folder/'window.png').read_bytes()==(ROOT/'assets/images/room.png').read_bytes()
     for name in MOVIES:
         assert (folder/name).read_bytes() == (ROOT/'docs'/name).read_bytes()
     print('Package verified. All four V3 movies match.')
@@ -143,7 +144,11 @@ def run(browser, origin, mobile, capture, labs, personal=False):
         for i,back in enumerate(['#back','#back','#putBack','#back4','#fold','#fold']):
             if i:
                 turn_to(2*i+3)
-                t.click('#activity')
+                if i==2:
+                    t.emulate_media(reduced_motion='no-preference')
+                    activate(*((197,411) if mobile else (865,389)))
+                else:
+                    t.click('#activity')
             else:
                 activate(*( (202,395) if mobile else (855,370) ))
             t.wait_for_selector('body.experiment')
@@ -152,16 +157,42 @@ def run(browser, origin, mobile, capture, labs, personal=False):
             assert t.evaluate('activePaper===document.querySelector("#scene") && activePaper.isConnected')
             expect(t.locator('#scene')).to_be_visible()
             expect(f.locator('#lab')).to_be_visible()
-            t.wait_for_timeout(1800)
+            if i==2:
+                expect(f.locator('#toEye')).to_be_visible(timeout=9000)
+                expect(t.locator('#windowView')).to_be_visible()
+            else:
+                t.wait_for_timeout(1800)
             if i<2:
                 before=f.locator('#adjust').input_value()
                 f.locator('#adjust').press('ArrowRight')
                 assert before!=f.locator('#adjust').input_value()
             shot('lab'+str(i+1))
+            if i==2:
+                # Look through the same microscope, then return via the model.
+                assert t.locator('#windowView img').evaluate('p=>p.naturalWidth>0')
+                activate(*((209,297) if mobile else (732,310)))
+                expect(f.locator('#partText')).to_be_visible()
+                f.locator('#dismiss').click()
+                f.locator('#toEye').click()
+                t.wait_for_selector('#scienceLayer #lab.viewing')
+                f.locator('#plates button').nth(1).click()
+                expect(f.locator('#subject')).to_have_text('眼虫')
+                t.wait_for_function('''() => {
+                    const film=document.querySelector('#scienceLayer').shadowRoot.querySelector('#film');
+                    return film.videoWidth>0 && !film.paused && film.currentTime>0;
+                }''')
+                f.locator('#slow').click()
+                expect(f.locator('#slow')).to_have_attribute('aria-pressed','true')
+                f.locator('#coarse').press('ArrowRight')
+                shot('ocular')
+                f.locator('#microBack').click()
+                expect(f.locator('#toEye')).to_be_visible(timeout=10000)
             f.locator(back).click()
             t.wait_for_selector('body:not(.experiment)')
             expect(t.locator('#number')).to_contain_text(f'{2*i+3} / 13')
-            assert t.locator('iframe').count()==0
+            assert t.locator('iframe, #windowView').count()==0
+            if i==2:
+                t.emulate_media(reduced_motion='reduce')
             print(prefix,'science',i+1,'entered and returned')
         # Check browser decoding separately from the in-lesson controls.
         for movie in MOVIES:

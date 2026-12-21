@@ -107,13 +107,20 @@ def lab_script(web=False):
     engine=engine[engine.index('function texturePage('):]
     for name in ['art','models','illustrations','optics','microscope','onion','atlas','discover']:
         engine+='\n'+read(name+'.js')+'\n'
+    # Retain original optics, controls, raycasting and the live eyepiece HUD.
+    # Replace only the old lesson-3 CSS zoom and its detached camera.
+    old_camera = engine[engine.index('function renderScope(){'):engine.index('function toOcular(enter){')]
+    hud = old_camera[old_camera.index('const glassFade='):old_camera.rindex('\n}')]
+    camera = adapt((HERE/'scope-camera.js').read_text(), '/* V3 OCULAR HUD */', hud)
+    engine = adapt(engine, old_camera, camera)
+    engine = adapt(engine, 'dir>0?1180:870', 'reader.reduced.matches?0.1:dir>0?1980:1490')
+    engine = adapt(engine, 'function restorePaper(){', 'function restorePaper(){scopeRim.visible=bounce.visible=false;')
     # Print coordinates must remain well-defined in the one-page phone layout.
     # V3 inferred a page width from the distance to a centred spine.
     for old,new in [
         ('2*(ax-w/2)*642','2*pageRadius()*642'),
         ('goalY=goalX*1.45','goalY=goalX*reader.aspectCorrection()'),
         ('Math.abs(origin[0]-w/2)*.2','pageRadius()*.2'),
-        ('(ox-w/2)*.185','pageRadius()*.185'),
         ('(ax-w/2)*.0047','pageRadius()*.0047'),
         ('(ax-w/2)*1.57','pageRadius()*1.57'),
         ('Math.abs(ox-w/2)*.0065','pageRadius()*.0065'),
@@ -136,5 +143,7 @@ def lab_script(web=False):
         return v3.b64(ROOT/'assets'/tag[7:])
     engine=v3.TOKENS.sub(expand,engine)
     js=(HERE/'lab.js').read_text()
+    window_url = 'window.png' if web else 'data:image/png;base64,'+v3.b64(ROOT/'assets/images/room.png')
+    js=adapt(js,'/* WINDOW URL */',json.dumps(window_url))
     js=adapt(js,'/* SCIENCE UI */',json.dumps(ui,ensure_ascii=False))
     return adapt(js,'/* SCIENCE ENGINE */','const onionPhoto=new Image();\n'+engine)

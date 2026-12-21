@@ -71,6 +71,7 @@ function finish(n) {
   redraw();
   const near=[];
   for(let d=1;d<=3;d++)near.push(pages[0]-d,pages.at(-1)+d);
+  if(book.lessons&&pages.includes(7)&&!$('kx/1.jpg'))windowView.prepare('window.png');
   prepare(book,near.filter(num=>book.pages.includes(num))).catch(()=>{});
 }
 function resetDesk() {
@@ -191,7 +192,7 @@ $('number').onclick=()=>{
   content.querySelector('form').onsubmit=e=>{e.preventDefault();panel.close();jump(input.valueAsNumber);};
 };
 $('help').onclick=()=>{
-  openPanel('魔法藏书阁 · V4.1.1',
+  openPanel('魔法藏书阁 · V4.1.2',
   '<div class="quality">画质 <select id="quality" aria-label="画质"><option value="high">高清</option><option value="standard">标准</option><option value="fluid">流畅</option></select></div>'+
   '<p>点书堆取书，等书落稳后点封面打开。从「我的书签」取书可继续上次阅读。</p>'+
   '<p>轻点左右书页或拖动书角翻页。点底部页码可以跳转。放大后可拖动原页。</p>'+
@@ -292,7 +293,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('resize',async()=>{
   size();
-  if(scienceActive){drawRead(book,pages);scienceLab?.resize();return;}
+  if(scienceActive){windowView.invalidate();drawRead(book,pages);scienceLab?.resize();return;}
   if(busy)return;
   press=null;drag=null;
   if(!book||!pages.length){redraw();return;}
@@ -306,6 +307,11 @@ size();
 busy=true;
 localBooks.restore().then(()=>Promise.all(books.map(b=>prepare(b,[1])))).then(()=>{
   $('status').hidden=true;
+  if(location.hash==='#microscope'){
+    book=books.find(b=>b.key==='kx');
+    document.body.classList.add('focused');
+    return prepare(book,spread(book,7)).then(()=>finish(7));
+  }
   resetDesk();
 }).catch(err=>{
   console.error(err);

@@ -127,7 +127,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
         'let corner=1, muted=false; const $=id=>document.getElementById(id), source=new Map();',
         sources().replace('function src(n, book)', 'function storedPage(n, book)'),
         'const tex = c => c;', read(ROOT/'src/art.js').replace("'P O E T R Y','G E O M E T R Y'", "'五 年 级  下 册','五 年 级  下 册'"), read(HERE/'lessons.js'),
-        read(HERE / 'scene.js'), read(HERE / 'activities.js'), read(HERE/'local-pdf.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
+        read(HERE / 'scene.js'), read(HERE / 'window-view.js'), read(HERE / 'activities.js'), read(HERE/'local-pdf.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
     ])
     html = (read(HERE / 'index.html')
             .replace('/* STYLE */', read(HERE / 'desk.css'))
@@ -156,6 +156,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
             dest = output.parent / name
             dest.parent.mkdir(mode=0o700, exist_ok=True)
             shutil.copyfile(path,dest)
+        shutil.copyfile(ROOT/'assets/images/room.png',output.parent/'window.png')
         (output.parent / 'science.js').write_bytes(lab)
         (output.parent / 'desk.png').write_bytes((HERE / 'desk.png').read_bytes())
         start=start.replace('data:image/png;base64,'+encode((HERE/'desk.png').read_bytes()), 'desk.png')
