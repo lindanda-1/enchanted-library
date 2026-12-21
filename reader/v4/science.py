@@ -143,7 +143,5 @@ def lab_script(web=False):
         return v3.b64(ROOT/'assets'/tag[7:])
     engine=v3.TOKENS.sub(expand,engine)
     js=(HERE/'lab.js').read_text()
-    window_url = 'window.png' if web else 'data:image/png;base64,'+v3.b64(ROOT/'assets/images/room.png')
-    js=adapt(js,'/* WINDOW URL */',json.dumps(window_url))
     js=adapt(js,'/* SCIENCE UI */',json.dumps(ui,ensure_ascii=False))
     return adapt(js,'/* SCIENCE ENGINE */','const onionPhoto=new Image();\n'+engine)

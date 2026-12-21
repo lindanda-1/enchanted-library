@@ -33,7 +33,7 @@ function updateActivity() {
   const poem=poemFor(book,pages);
   const hasLesson=poem||(book.key==='sx'&&(book.sample?number>1:pages.includes(8)));
   if(!book.pdf&&!book.lessons && hasLesson){
-    label=poem?'入诗境':'搭积木';
+    label=poem?(verseComplete(poem)?'入诗境 · 已研读':'入诗境'):'搭积木';
     action=poem?openPoem:openBlocks;
     if(book.sample)$('title').textContent=book.subject+' · 互动课';
   }

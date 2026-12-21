@@ -21,7 +21,7 @@ const windowView=(()=>{
       'px;animation-duration:'+(8+i%7)+'s;animation-delay:-'+(i%11)+'s;filter:blur('+(r*.23)+'px)';
     light.append(p);
   }
-  function prepareWindow(url){
+  function prepareWindow(url=roomURL){
     if(!warmed){
       pane.src=url;
       warmed=pane.decode().catch(()=>{pane.hidden=true;console.warn('Window panorama unavailable, using the desk light.');});

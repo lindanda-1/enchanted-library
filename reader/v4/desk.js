@@ -71,7 +71,7 @@ function finish(n) {
   redraw();
   const near=[];
   for(let d=1;d<=3;d++)near.push(pages[0]-d,pages.at(-1)+d);
-  if(book.lessons&&pages.includes(7)&&!$('kx/1.jpg'))windowView.prepare('window.png');
+  if(renderer&&((book.lessons&&pages.includes(7))||poemFor(book,pages)))windowView.prepare();
   prepare(book,near.filter(num=>book.pages.includes(num))).catch(()=>{});
 }
 function resetDesk() {
@@ -192,7 +192,7 @@ $('number').onclick=()=>{
   content.querySelector('form').onsubmit=e=>{e.preventDefault();panel.close();jump(input.valueAsNumber);};
 };
 $('help').onclick=()=>{
-  openPanel('魔法藏书阁 · V4.2.0',
+  openPanel('魔法藏书阁 · V4.2.1',
   '<div class="quality">画质 <select id="quality" aria-label="画质"><option value="high">高清</option><option value="standard">标准</option><option value="fluid">流畅</option></select></div>'+
   '<p>点书堆取书，等书落稳后点封面打开。从「我的书签」取书可继续上次阅读。</p>'+
   '<p>轻点左右书页或拖动书角翻页。点底部页码可以跳转。放大后可拖动原页。</p>'+
@@ -281,6 +281,7 @@ view.onpointermove=e=>{
 };
 view.onpointerup=view.onpointercancel=()=>{pan=null;};
 addEventListener('keydown',e=>{
+  if(activePoem){if(e.key==='Escape')activePoem.leave();return;}
   if(scienceActive){if(e.key==='Escape')scienceLab?.close();return;}
   if(detail.open||panel.open||workshop.open||!book||busy||drag)return;
   if(e.key==='Escape')putBack();
@@ -293,6 +294,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('resize',async()=>{
   size();
+  if(activePoem){activePoem.resize();return;}
   if(scienceActive){windowView.invalidate();drawRead(book,pages);scienceLab?.resize();return;}
   if(busy)return;
   press=null;drag=null;

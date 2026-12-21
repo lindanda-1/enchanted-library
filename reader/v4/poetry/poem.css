@@ -1,0 +1,108 @@
+.inVerse #stage header,.inVerse #stage nav{opacity:0;visibility:hidden}
+#poemLayer{
+  --jade:#174b42;--cinnabar:#a33e23;--ink:#2b453d;--gold:#986631;
+  position:fixed;inset:0;z-index:7;opacity:0;transition:opacity .32s;
+  color:var(--ink);font:15px/1.55 system-ui,sans-serif;pointer-events:none;
+}
+#poemLayer.verseReady{opacity:1;pointer-events:auto}
+#poemLayer:not(.verseReady){visibility:hidden}
+#poetryScene{position:absolute;inset:0;touch-action:none;cursor:grab}
+#poetryScene:active{cursor:grabbing}
+#poemBar{position:absolute;top:max(18px,env(safe-area-inset-top));left:3.2%;right:3.2%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+#poemBar>*{pointer-events:auto}
+#poemBar .paper,#modes{background:#fff9eaf7;box-shadow:0 4px 23px #38160426,0 1px 3px #29220f22;border:1px solid #fffef6cc}
+#poemBar .paper{border-radius:30px;min-width:44px;justify-content:center;color:var(--jade);font-weight:600;min-height:44px}
+#poemBar #backPage{padding:0 17px 0 10px;gap:2px}
+#modes{display:flex;padding:3px;border-radius:32px;gap:1px;position:absolute;left:50%;transform:translateX(-50%)}
+#modes button{white-space:nowrap;font-weight:600;font-size:14px;padding:0 19px;min-height:37px;border-radius:28px}
+#modes button[aria-pressed=true],#verseScroll .choices button[aria-pressed=true],#verseScroll .gateTrack [aria-pressed=true]{background:var(--jade);color:#fff7de}
+#verseScroll{
+  position:absolute;top:52%;left:3.3%;transform:translateY(-50%);
+  width:clamp(268px,26vw,383px);max-height:calc(100% - 156px);overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#88541538 transparent;
+  background:radial-gradient(ellipse at 77% 14%,#fffdf5 2%,transparent 72%),linear-gradient(145deg,#fff8e8,#f9efda);
+  border:1px solid #fff8e6;border-radius:11px 4px 11px 4px;box-shadow:inset 0 0 0 5px #fff9ed,inset 0 0 0 6px #d5bd905c,0 10px 36px #3a18082c,0 2px 5px #46220438;
+  padding:clamp(18px,1.6vw,27px);
+}
+#verseScroll .verseTop{display:flex;position:static;white-space:nowrap;gap:7px;justify-content:flex-start;align-items:center;pointer-events:auto;border-bottom:1px solid #ad865641;padding-bottom:12px;font:500 15px var(--serif)}
+#verseScroll h2,#verseScroll h3{color:#1d463c;margin:0;font:700 32px/1.3 var(--serif);letter-spacing:.12em}
+#verseScroll h3{font-size:20px;margin:17px 0 10px;letter-spacing:.04em}
+#verseScroll .seal{color:#fff5df;background:#ae482f;padding:1px 4px;font:bold 14px/1.4 var(--serif);border-radius:5px 3px 4px 3px;transform:rotate(-4deg)}
+#readAll,#verseScroll .verseTools button{min-height:31px;font:600 14px system-ui;color:#235448;border-radius:21px;padding:4px 7px}
+#readAll{margin-left:auto;border:1px solid #7c94777a;padding:4px 10px}
+#verseScroll #verses{margin:13px -3px 3px;gap:3px}
+#verseScroll #verses button,.reciteLine{display:flex;align-items:center;justify-content:center;font:600 clamp(18px,1.68vw,25px)/1.6 var(--serif);min-height:37px;letter-spacing:.088em;text-align:center;padding:4px 0 4px .65em}
+#verseScroll #verses button[aria-pressed=true]{background:#ecd6a878;color:var(--cinnabar);box-shadow:inset 3px 0 #a64125}
+#verseScroll #verses button.reading,#verseScroll .reciteLine.reading{color:#fffdf1;background:#276051;border-radius:5px}
+#verseScroll #verses .solved:after{font-size:13px;right:7px}
+#verseScroll .verseTools{display:flex;align-items:center;justify-content:space-between;gap:3px;margin:5px 0}
+#verseProgress{font-size:13px;font-variant-numeric:tabular-nums;color:#8a693a}
+.stamped #verseProgress{color:var(--cinnabar);font-weight:bold}
+.verseDetail{border-top:1px solid #ad86563b;margin-top:9px;padding-top:11px}
+#verseScroll p,#verseScroll strong{margin:0 0 7px;font:500 clamp(14px,1.16vw,17px)/1.65 var(--serif)}
+#verseScroll strong{display:block;font-weight:700;margin-top:10px}
+#verseScroll .verseSlider{display:flex;align-items:center;gap:14px;min-height:34px;font-size:14px;font-weight:600;color:#536445;touch-action:pan-y}
+.verseSlider input{accent-color:#29634e;min-width:0;margin:0;flex:1;min-height:30px}
+#verseScroll .choices,#verseScroll .gateTrack{display:flex;gap:7px;margin:7px 0 0;align-items:center;flex-wrap:wrap}
+#verseScroll .choices button,#verseScroll .gateTrack button,#verseScroll .verseTask>button{
+  flex:1;min-height:37px;background:#fffaf0d9;border-radius:7px;border:1px solid #c9ba9e;color:#264c41;font:600 14px/1.4 system-ui;
+  padding:6px 7px;box-shadow:0 2px 3px #56300d09;white-space:nowrap}
+#verseScroll .choices button:hover,#verseScroll .verseTask>button:hover{background:#dfebd7;color:#1b463a}
+#verseScroll .verseTask>button{display:block;margin:7px auto;width:100%}
+#verseScroll .choices button:is(#saveWork,#downloadPoem,#nextGate,#tryRecite){background:#20564b;color:#fff5dd}
+#verseScroll #answer,.taskResult{font-size:14px;color:#884428;margin:9px 0 0;min-height:0}
+#verseScroll #answer:empty,#verseScroll #options:empty{display:none}
+#verseScroll .verseTask{margin:17px 0;font:500 16px/1.65 var(--serif)}
+#verseScroll .gateTrack{margin-bottom:13px}
+#verseScroll .bamboo{display:flex;align-items:center;justify-content:space-between;padding:0 5px;background:linear-gradient(#612b16,#b96928 16%,#fad287 33%,#e0a553 54%,#8e4a16 86%,#72390e);margin:10px 0 5px;border-radius:50px;height:33px;box-shadow:0 3px 8px #66331442,inset 10px 0 #402219, inset -10px 0 #402219}
+.bamboo button{flex:1;padding:0;min-height:40px;background:none}
+.bamboo button:before{content:"";width:14px;height:14px;border-radius:50%;background:#412111;box-shadow:inset 0 3px 3px #170900,0 1px #ffe6a5}
+.bamboo button:active:before{background:#fff1ba;box-shadow:0 0 13px #ffdd77}
+#verseHint,#sceneTip,#reveal{position:absolute;bottom:max(21px,env(safe-area-inset-bottom));left:63%;transform:translateX(-50%);color:#fffbef;background:#133f35ed;padding:10px 20px;border-radius:50px;box-shadow:0 4px 16px #3b1d1530;font-size:14px;white-space:nowrap;pointer-events:none}
+#verseHint{bottom:10%;background:#fff6e8;color:#844321;z-index:2;text-align:center;max-width:90vw;white-space:normal}
+#verseHint:empty,.wordless :is(#verseScroll,#sceneTip,#modes,#verseHint){display:none}
+#poemLayer #reveal{pointer-events:auto}
+#poemLayer.blind #poetryScene{backdrop-filter:blur(16px);background:#253e34a6}
+#poemLayer.blind:before{content:"村 晚";position:absolute;inset:42% 0 auto;text-align:center;font:600 40px var(--serif);color:#fffbea;letter-spacing:.25em;z-index:1;pointer-events:none}
+@media(max-height:720px) and (orientation:landscape){
+ #poemBar{top:9px;left:2%;right:2%}
+ #verseScroll{top:63px;left:2%;max-height:calc(100% - 75px);transform:none;padding:15px;font-size:14px;width:clamp(244px,30vw,315px)}
+ #verseScroll #verses{margin-top:6px}
+ #verseScroll #verses button{min-height:30px;font-size:17px;padding:1px}
+ #verseScroll .verseTop{padding-bottom:5px}
+ #verseScroll h2{font-size:23px}
+ #verseScroll .verseTop{gap:4px}
+ #verseScroll .verseTop span{font-size:13px}
+ #readAll{font-size:13px;padding:4px 6px}
+ #verseScroll .verseSlider{min-height:29px}
+ #verseScroll p,#verseScroll strong{font-size:14px;line-height:1.42}
+ #sceneTip{bottom:8px;padding:6px 13px;font-size:12px}
+}
+@media(orientation:portrait),(max-width:819px) and (max-aspect-ratio:10/9){
+ #poemBar{left:12px;right:12px;top:max(10px,env(safe-area-inset-top))}
+ #poemBar #backPage{padding:0 11px 0 6px;font-size:14px}
+ #poemBar #backPage svg{width:17px}
+ #modes{top:calc(100% + 7px)}
+ #modes button{font-size:14px;min-height:33px;padding:0 15px}
+ #verseScroll{left:50%;top:unset;bottom:max(9px,env(safe-area-inset-bottom));width:min(96%,550px);max-height:44%;transform:translateX(-50%);padding:14px 18px}
+ #verseScroll .verseTop{padding-bottom:6px}
+ #verseScroll h2{font-size:23px}
+ #verseScroll #verses{grid-template-columns:1fr 1fr;gap:3px;margin:6px -6px 0}
+ #verseScroll #verses button{font-size:clamp(12px,3.72vw,19px);letter-spacing:.02em;min-height:33px;padding:3px 0 3px .35em}
+ #verseScroll #verses .solved:after{font-size:10px;right:2px}
+ #verseScroll .verseTools{margin:0}
+ #verseScroll .verseTools button{font-size:13px}
+ #verseScroll p,#verseScroll strong,.verseDetail{font-size:14px;line-height:1.5;margin:3px 0}
+ #verseScroll .verseDetail{padding-top:4px;margin-top:0}
+ #verseScroll .verseTop span{font-size:13px}
+ #verseScroll .verseSlider{min-height:30px}
+ #verseScroll .choices button{min-height:34px;font-size:13px}
+ #verseScroll .choices{margin-top:4px}
+ #sceneTip{display:none}
+ #verseHint{bottom:46%;width:max-content;left:50%;font-size:13px}
+ #reveal{left:50%}
+}
+@media (orientation:landscape) and (max-width:790px){
+ #modes button{padding:0 7px;font-size:12px}
+ #poemBar #backPage{font-size:12px}
+}

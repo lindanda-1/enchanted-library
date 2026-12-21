@@ -22,7 +22,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 def check_package(folder, personal=False):
     actual = {f.relative_to(folder).as_posix() for f in folder.rglob('*') if f.is_file()}
-    expected = {'index.html', 'science.js', 'window.png', 'desk.png', *MOVIES}
+    expected = {'index.html', 'science.js', 'cunwan.js', 'window.png', 'desk.png', *MOVIES}
     expected.update(['pdfjs/pdf.min.mjs','pdfjs/pdf.worker.min.mjs','pdfjs/LICENSE'])
     expected.update(f'kx/{n}.jpg' for n in range(1, 14))
     if personal:
