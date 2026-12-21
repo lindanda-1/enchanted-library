@@ -1,4 +1,23 @@
-// The reader owns book position, the original experiment owns its 3D cameras.
+// Normalized regions refer to the verified unmodified leaf. Keep turn gestures
+// separate from taps, and never transfer a lesson onto a different edition.
+const poems=[{
+  id:'cunwan',title:'村晚',subject:'yw',edition:'1211001502191',page:9,studio:3,
+  areas:[[.17,.042,.81,.35],[.26,.758,.984,.992]]
+}];
+function poemFor(b,list){
+  return !b.pdf&&poems.find(p=>p.subject===b.key&&
+    ((b.sample&&list.some(n=>n>1))||(b.code===p.edition&&list.includes(p.page))));
+}
+function poemHit(x,y){
+  const poem=poemFor(book,pages);
+  if(!poem||book.sample||!renderer)return false;
+  ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},eye);
+  const at=ray.intersectObject(leaves[1].obj,false)[0]?.uv;
+  if(!at)return false;
+  const u=at.x,v=1-at.y;
+  if(!poem.areas.some(([l,t,r,b])=>u>=l&&u<=r&&v>=t&&v<=b))return false;
+  activity.click();return true;
+}
 const workshop=$('workshop'), activity=$('activity');
 let disposeActivity=null;
 function updateActivity() {
@@ -11,8 +30,8 @@ function updateActivity() {
       action=()=>openLab(lesson-1,focus%2===0);
     }
   }
-  const poem=book.key==='yw';
-  const hasLesson=book.sample ? number>1 : pages.includes(poem?9:8);
+  const poem=poemFor(book,pages);
+  const hasLesson=poem||(book.key==='sx'&&(book.sample?number>1:pages.includes(8)));
   if(!book.pdf&&!book.lessons && hasLesson){
     label=poem?'入诗境':'搭积木';
     action=poem?openPoem:openBlocks;

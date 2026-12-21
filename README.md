@@ -6,6 +6,8 @@ A standalone 3D interactive learning-book project.
 **Visibility:** Public  
 **Project language:** Chinese-first, with English project documentation where useful.
 
+**跨学科交互规范**　[书页互动开发准则](docs/INTERACTION.md) · 以用户已确认的科学第三课为准。
+
 ## Vision
 
 Build a magical, realistic, interactive digital library where learners can open physical-looking books, turn pages, explore textbook content, and interact with 3D models, experiments, and learning activities.

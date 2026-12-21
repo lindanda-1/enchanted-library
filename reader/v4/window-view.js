@@ -1,4 +1,4 @@
-// Only lesson 3 borrows the reader camera. Positions are measured in page widths.
+// Shared camera for paper-bound scenes. Default framing is the approved microscope.
 const windowView=(()=>{
   const back=document.createElement('div'), pane=new Image(), light=document.createElement('div');
   back.id='windowView';
@@ -38,7 +38,7 @@ const windowView=(()=>{
     canvas.style.filter='';
     $('shade').style.opacity='';
   }
-  function frame(t,q,pitch){
+  function frame(t,q,pitch,shot={}){
     if(!active){
       active=true;
       canvas.before(back);
@@ -47,25 +47,25 @@ const windowView=(()=>{
     const w=innerWidth,h=innerHeight,one=pages.length===1;
     const sweep=smooth((t-.015)/.965), height=clamp(pitch-.35,-.22,.70);
     const angle=mix(mix(1.393,Math.PI/2,viewBlend),.35+height,sweep);
-    const scale=one?Math.min(.565,1.21*w/h):.545;
-    const key=[w,h,t,q,angle,one].join('/');
+    const scale=shot.width??(one?Math.min(.565,1.21*w/h):.545);
+    const key=[w,h,t,q,angle,one,scale,shot.x,shot.y,shot.offset].join('/');
     if(key!==lastView){
       // Return to the exact reading camera at t=0, including focus mode.
       camera(1);
       const radius=mix(eye.position.length(),4.35,sweep);
-      pivot.set(reading.position.x+.5,leaves[1].data.pos[(NX/2)*3+1],.025);
+      pivot.set(reading.position.x+(shot.offset??.5),leaves[1].data.pos[(NX/2)*3+1],.025);
       const target=pivot.clone().multiplyScalar(sweep);
       eye.position.set(0,radius*Math.sin(angle),radius*Math.cos(angle)).add(target);
       eye.lookAt(target);
       const width=mix(unit,h*scale*(1-.36*Math.max(0,height)),sweep);
       eye.fov=360/Math.PI*Math.atan(h/(2*radius*width));
       eye.updateProjectionMatrix();
-      eye.projectionMatrix.elements[8]=mix(0,one?0:-.113,sweep);
-      eye.projectionMatrix.elements[9]=mix(2*middle/h-1,(h<470?.365:.426)-height*.31,sweep);
+      eye.projectionMatrix.elements[8]=mix(0,shot.x===undefined?(one?0:-.113):1-2*shot.x,sweep);
+      eye.projectionMatrix.elements[9]=mix(2*middle/h-1,shot.y===undefined?(h<470?.365:.426)-height*.31:2*shot.y-1,sweep);
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
       eye.updateMatrixWorld();
       // Keep the printed microscope in register while it lifts out of the illustration.
-      original.visible=t<.35&&pages.at(-1)===7;
+      original.visible=book.lessons!==undefined&&t<.35&&pages.at(-1)===7;
       if(original.visible){
         original.material.map=texture(book,7).map;
         original.material.opacity=1-smooth((t-.07)/.092);
@@ -86,12 +86,12 @@ const windowView=(()=>{
       pane.style.filter='blur('+(Math.min(8,Math.max(4,w*.0044))+q*8)+'px) brightness('+(1.04-q*.4)+')';
       light.style.opacity=reveal*(1-q);
       canvas.style.filter=q?'blur('+(q*11)+'px) brightness('+(1-q*.37)+')':'';
-      renderer.render(stage,eye);
+      if(!shot.defer)renderer.render(stage,eye);
       lastView=key;
     }
     const anchor=pivot.clone();
     anchor.z=mix(.217,.025,smooth((t-.18)/.6));
-    return {camera:eye,anchor,angle};
+    return {camera:eye,anchor,angle,pivot};
   }
   return {prepare:prepareWindow,frame,reset,invalidate(){lastView='';}};
 })();

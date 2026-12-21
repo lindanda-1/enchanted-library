@@ -93,7 +93,7 @@ async function release(e,cancel=false) {
        Math.abs(d.y-middle)<unit*.35&&Math.abs(d.x-innerWidth/2)<unit*(pages.length*.5-.10)){
       activity.click();return;
     }
-    if(!cancel && Math.hypot(e.clientX-d.x,e.clientY-d.y)<8 && scienceHit(d.x,d.y))return;
+    if(!cancel && Math.hypot(e.clientX-d.x,e.clientY-d.y)<8 && (poemHit(d.x,d.y)||scienceHit(d.x,d.y)))return;
     if(!cancel&&(Math.abs(e.clientX-d.x)<8&&Math.abs(e.clientY-d.y)<9||
       (d.x-e.clientX)*d.dir>unit*.28))turn(d.dir);
     return;
