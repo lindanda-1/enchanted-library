@@ -12,16 +12,27 @@ function openPoem(){
 async function beginPoetry(poem){
   const layer=$('poemLayer');
   busy=true;
-  const state={hour:68,wind:45,level:95,grass:92,side:true,ridge:100,path:0,turn:0};
-  let village,ui,frameId=0,opening=0,closed=false,animating=true;
+  const state={sunset:35,hour:68,wind:45,level:95,grass:92,side:true,ridge:100,path:0,turn:0};
+  let village,ui,director,frameId=0,opening=0,closed=false,animating=true;
   const start=performance.now(),mark=focus;
+  const small=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=540;
+  let dirty=true,lateFrames=0,penalty=1;
+  function resolution(){
+    if(!small)return;
+    const h=innerHeight,w=innerWidth;
+    const [ratio,pixels]=({fluid:[1,410000],standard:[1.35,660000],high:[1.9,1350000]})[quality]||[1.35,660000];
+    const desired=Math.min(devicePixelRatio,ratio,Math.sqrt(pixels/(w*h)))*penalty;
+    renderer.setDrawingBufferSize(w,h,desired);
+  }
   const tall=()=>innerWidth<820||innerHeight>innerWidth;
-  const time=()=>reduced.matches?0:(performance.now()-start)/1000;
-  function paint(){
+  let pausedSince=0,pausedDuration=0;
+  const time=()=>reduced.matches?0:((pausedSince||performance.now())-start-pausedDuration)/1000;
+  function paint(){dirty=true;}
+  function draw(now,take={film:false,line:-1,progress:0}){
     if(!village||closed)return;
     const w=innerWidth,h=innerHeight,portrait=tall()&&h>w*.90;
     const singlePage=pages.length===1;
-    const shot={defer:true,
+    const shot={defer:true,verse:true,
       width:portrait?Math.min(.545*w/h,.315):Math.min(.409*w/h,.636),
       x:portrait?.50:.633, y:portrait?.437:.696,
       offset:singlePage?.5:.257};
@@ -34,14 +45,38 @@ async function beginPoetry(poem){
     village.root.rotation.y=state.turn*slope;
     village.update(time(),slope);
     if(village.root.userData.hidden)village.root.visible=false;
+    if(departing){
+      const blend=smooth((opening-.58)/.42);
+      eye.position.lerp(departing.position,blend);
+      eye.quaternion.slerp(departing.quaternion,blend);
+      const proj=eye.projectionMatrix.elements;
+      for(const i of [8,9])proj[i]=mix(proj[i],departing.projectionMatrix.elements[i],blend);
+      eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();eye.updateMatrixWorld();
+      windowView.invalidate();
+    }else director.frame(pivot,shot,portrait,take,now,opening);
     renderer.render(stage,eye);
+    dirty=false;
   }
+  let last=0,departing=null;
   function cycle(now){
-    if(closed||animating||reduced.matches)return;
-    if(!document.hidden && now-last>1000/(quality==='fluid'?22:35)){paint();last=now;}
+    if(closed||animating)return;
+    if(!document.hidden){
+      const take=ui.sync();
+      if(ui.suspended&&!pausedSince)pausedSince=now;
+      if(!ui.suspended&&pausedSince){pausedDuration+=now-pausedSince;pausedSince=0;}
+      const dt=now-last;
+      // One draw at most per display frame even during continuous dragging.
+      const running=!ui.suspended&&!reduced.matches;
+      if(dirty||(running&&dt>=1000/60-1)){
+        if(small&&running&&last&&penalty===1&&quality==='standard'){
+          lateFrames=dt>44?lateFrames+1:Math.max(0,lateFrames-1);
+          if(lateFrames>=6){penalty=.78;resolution();}
+        }
+        draw(now,take);last=now;
+      }
+    }
     frameId=requestAnimationFrame(cycle);
   }
-  let last=0;
   function destroy(){
     closed=true;cancelAnimationFrame(frameId);
     ui?.dispose();ui=null;
@@ -49,6 +84,7 @@ async function beginPoetry(poem){
     layer.replaceChildren();layer.hidden=true;
     document.body.classList.remove('inVerse');
     windowView.reset();
+    if(small)size();
     $('stage').inert=false;
     activePoem=null;
     busy=false;
@@ -56,31 +92,35 @@ async function beginPoetry(poem){
   }
   async function leave(){
     if(closed||animating)return;
+    if(pausedSince){pausedDuration+=performance.now()-pausedSince;pausedSince=0;}
     animating=true;
     layer.classList.remove('verseReady');
     layer.inert=true;
     ui?.stop();effect('close');
-    await animate(1490,t=>{opening=1-smooth(t);paint();});
+    departing=eye.clone();
+    await animate(1490,t=>{opening=1-smooth(t);draw(performance.now());});
     destroy();
   }
-  activePoem={leave,resize(){windowView.invalidate();paint();}};
+  activePoem={leave,resize(){windowView.invalidate();resolution();paint();}};
   const waiting=setTimeout(()=>activity.textContent='展卷中…',280);
   try{
-    await Promise.all([windowView.prepare(),window.createVillage?null:new Promise((resolve,reject)=>{
+    await Promise.all([windowView.preparePoem(),window.createVillage?null:new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.onload=resolve;script.onerror=reject;script.src='cunwan.js';document.head.append(script);
     })]);
     if(closed)return;
-    village=window.createVillage(THREE,state,reduced.matches);
+    resolution();
+    village=window.createVillage(THREE,state,reduced.matches,small);
+    director=poetryCamera(village,state);
     stage.add(village.root);
     document.body.classList.add('inVerse');
     $('stage').inert=true;layer.hidden=false;layer.inert=false;
     ui=showVerses({layer,state,poem,leave,paint,village,time});
-    await animate(2020,t=>{opening=smooth(t);paint();});
+    await Promise.all([ui.prepared,animate(2020,t=>{opening=smooth(t);draw(performance.now());})]);
     animating=false;
     layer.classList.add('verseReady');
     ui.ready();
-    if(!reduced.matches)cycle(performance.now());
+    cycle(performance.now());
   }catch(e){
     console.error(e);destroy();message('诗境未能展开，请再点一次');
   }finally{clearTimeout(waiting);}

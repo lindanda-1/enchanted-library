@@ -121,8 +121,9 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     files.update(illustrations)
     lab = science.lab_script(web).encode()
     window_url = 'window.png' if web else 'data:image/png;base64,'+encode((ROOT/'assets/images/room.png').read_bytes())
+    track = encode((HERE/'poetry/cunwan.mp3').read_bytes())
     poem_src = ("'use strict';(()=>{\n"+read(HERE/'poetry/herd.js')+'\n'+read(HERE/'poetry/landscape.js')+
-                '\nwindow.createVillage=createVillage;})();').encode()
+                '\nwindow.createVillage=createVillage;window.cunwanScore="'+track+'";})();').encode()
     script = '\n'.join([
         "'use strict'; (() => {",
         'const books = ' + json.dumps(books, ensure_ascii=False) + ';',
@@ -132,7 +133,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
         'const tex = c => c;', read(ROOT/'src/art.js').replace("'P O E T R Y','G E O M E T R Y'", "'五 年 级  下 册','五 年 级  下 册'"), read(HERE/'lessons.js'),
         read(HERE / 'scene.js'), 'const roomURL='+json.dumps(window_url)+';',read(HERE / 'window-view.js'),
         read(HERE / 'activities.js').replace('1211001502191','studio-yw' if showcase else '1211001502191'),
-        read(HERE/'poetry/reader.js'),read(HERE/'poetry/sounds.js'),read(HERE/'poetry/study.js'), read(HERE/'local-pdf.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
+        read(HERE/'poetry/camera.js'),read(HERE/'poetry/reader.js'),read(HERE/'poetry/sounds.js'),read(HERE/'poetry/study.js'), read(HERE/'local-pdf.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
     ])
     html = (read(HERE / 'index.html')
             .replace('/* STYLE */', read(HERE / 'desk.css'))

@@ -106,3 +106,34 @@
  #modes button{padding:0 7px;font-size:12px}
  #poemBar #backPage{font-size:12px}
 }
+
+/* Keep the book and scene visible while the poem is being read. */
+#poemLayer.cinematic :is(#verseScroll,#modes,#sceneTip){display:none}
+#poemLayer.cinematic #poetryScene{pointer-events:none}
+#cinema{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#2b1c1752,transparent 19%)}
+#inscription{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);display:flex;gap:.86em;align-items:center;white-space:nowrap;
+  padding:.29em 1.12em .34em;color:#fff6d8;font:700 clamp(25px,2.8vw,48px)/1.42 var(--serif);letter-spacing:.19em;
+  text-shadow:0 1px 5px #08271b99;background:linear-gradient(90deg,transparent,#15392ff0 10%,#15392ff0 90%,transparent)}
+#poetMark{font-size:.46em;letter-spacing:.08em;line-height:1.2;writing-mode:vertical-rl;background:#a73d20;border:1px solid #ffe9c4;padding:.23em .16em;border-radius:4px;transform:rotate(-4deg)}
+#poemLayer[data-cue="-1"] #movieLine{font-size:1.24em;letter-spacing:.35em}
+#cinemaTools{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);bottom:max(3%,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;white-space:nowrap;background:#fff9eaf7;color:#1a493e;padding:4px 9px;border-radius:32px;box-shadow:0 2px 12px #44230030}
+#cinemaTools button{border-radius:24px;padding:0 11px;min-height:36px;font-weight:600;font-size:14px}
+#cinemaTools #chapters{display:flex;gap:3px}
+#cinemaTools #chapters button{width:36px;padding:0;font:600 17px var(--serif)}
+#cinemaTools #chapters button[aria-pressed=true]{color:#fffae8;background:#a04127}
+#skipFilm{color:white;background:#174b42}
+#poemBar{z-index:1}
+@media(orientation:portrait){
+ #cinema{background:linear-gradient(0deg,#27170fd9,transparent 36%)}
+ #inscription{bottom:21%;font-size:clamp(20px,6.3vw,39px);gap:10px;padding:.5em 1em}
+ #cinemaTools{bottom:max(7%,env(safe-area-inset-bottom));padding:4px 6px;gap:4px}
+ #cinemaTools button{padding:0 8px;font-size:13px}
+ #cinemaTools #chapters button{width:clamp(28px,8.7vw,38px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #inscription{bottom:17%;font-size:21px}
+ #cinemaTools{bottom:max(8px,env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse){
+ .inVerse #windowView i{display:none}
+}

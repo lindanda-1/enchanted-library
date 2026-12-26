@@ -1,9 +1,53 @@
 // All notes and outdoor sounds are generated locally. No microphone, account
 // or network endpoint is needed to play, store and replay a short melody.
+const reciteCues=[0,3.24,7.56,11.92,16.20,21.35];
+let verseBuffer=null;
 function verseSounds(){
-  const synth=window.speechSynthesis;
+  let score=null,source=null,started=0,offset=0,until=0,wallTime=0;
+  // Use the audio clock for pictures, even if a phone drops a render frame.
+  async function prepare(){
+    if(verseBuffer){score=verseBuffer;return;}
+    try{
+      if(!audio){
+        const Context=window.AudioContext||window.webkitAudioContext;
+        if(!Context)return;
+        audio=new Context();
+      }
+      const raw=atob(window.cunwanScore),bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      score=verseBuffer=await audio.decodeAudioData(bytes.buffer);
+    }catch{score=null;}
+  }
+  function cue(from,to){
+    stop();
+    offset=from;until=to;wallTime=performance.now();
+    if(!output()||!score)return false;
+    if(audio.state!=='running'){
+      // iOS can finish unlocking after the gesture. Start at the elapsed
+      // position without replaying a skipped line or blocking silent captions.
+      const stamp=wallTime;
+      audio.resume().then(()=>{
+        if(wallTime!==stamp||source||silenced||audio.state!=='running')return;
+        const where=position();
+        if(where<to-.05)cue(where,to);
+      }).catch(()=>{});
+      return false;
+    }
+    const node=source=audio.createBufferSource();
+    node.buffer=score;
+    const gain=audio.createGain();gain.gain.value=1.33;
+    node.connect(gain);gain.connect(master);
+    started=audio.currentTime;
+    node.start(started,from,to-from);
+    node.onended=()=>{node.disconnect();gain.disconnect();};
+    return audio.state==='running';
+  }
+  function position(){
+    const elapsed=source?audio.currentTime-started:(performance.now()-wallTime)/1000;
+    return Math.min(until,offset+elapsed);
+  }
   const notes=[392,440,493.88,587.33,659.25,784,880];
-  let master,wind,timer,silenced=muted,owned=false,sequence=0;
+  let master,wind,timer,silenced=muted;
   const scheduled=new Set();
   function output(){
     if(silenced)return false;
@@ -45,41 +89,14 @@ function verseSounds(){
     wind=audio.createBufferSource();wind.buffer=buf;wind.loop=true;
     wind.connect(master);wind.start();
     timer=setInterval(()=>{
-      if(document.hidden||owned||silenced)return;
+      if(document.hidden||source||silenced)return;
       note(1,.19,true);later(()=>note(4,.11,true),220);
     },7700);
   }
   function stop(){
-    sequence++;
-    if(owned){synth?.cancel();owned=false;}
+    wallTime=0;
+    if(source){source.stop();source=null;}
     scheduled.forEach(clearTimeout);scheduled.clear();
-  }
-  function read(lines,select,finished){
-    stop();
-    const seq=sequence;
-    let i=0;
-    function next(){
-      if(seq!==sequence)return;
-      if(i===lines.length){owned=false;finished();return;}
-      const line=lines[i++];
-      select(line);
-      let done=false;
-      function after(fallback){
-        if(done||seq!==sequence)return;
-        done=true;owned=false;
-        later(next,fallback?2660:470);
-      }
-      const voices=synth?.getVoices()?.filter(v=>/^zh|^cmn/i.test(v.lang))||[];
-      if(silenced||!synth||!window.SpeechSynthesisUtterance||!voices.length){after(true);return;}
-      const u=new SpeechSynthesisUtterance(poemLines[line]+'。');
-      u.lang='zh-CN';u.voice=voices.find(v=>/^zh[-_]CN/i.test(v.lang)&&v.localService)||voices.find(v=>/CN/.test(v.lang))||voices[0];
-      u.rate=.78;u.pitch=1.02;
-      u.onend=()=>after(false);u.onerror=()=>after(true);
-      owned=true;synth.speak(u);
-      later(()=>after(false),6800);
-    }
-    next();
-    return !silenced&&synth?.getVoices()?.some(v=>/^zh|^cmn/i.test(v.lang));
   }
   function shutdown(){
     stop();
@@ -92,6 +109,6 @@ function verseSounds(){
       master=null;
     }
   }
-  return {ambient,note,read,stop,shutdown,later,get silent(){return silenced;},
+  return {ambient,note,prepare,cue,position,stop,shutdown,later,get silent(){return silenced;},
     toggle(){silenced=!silenced;if(silenced)shutdown();else ambient();}};
 }

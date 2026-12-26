@@ -1,12 +1,12 @@
 // A jointed water buffalo and player, in the same units as the pop-up hills.
 // The shoulders and hips govern alternating hoof steps. The reed follows the mouth.
-function buildHerd(T,parent,glow){
+function buildHerd(T,parent,glow,small){
   const group=new T.Group();parent.add(group);
   const vector=(...p)=>new T.Vector3(...p);
   const {PI,cos,sin}=Math;
   const ink=0x22292d,hide=0x514d4b,black=0x161919,ivory=0xffe6a2,
     skin=0xffbc83,red=0xbd311d,blue=0x143e52;
-  const sphere=new T.SphereGeometry(1,22,14),paints=new Map();
+  const sphere=new T.SphereGeometry(1,small?14:22,small?10:14),paints=new Map();
   function joint(parent,x,y,z){
     const j=new T.Group();parent.add(j);j.position.set(x,y,z);return j;
   }
@@ -21,7 +21,7 @@ function buildHerd(T,parent,glow){
   }
   function rod(g,a,b,r,s,c){
     const end=vector(...b),v=end.clone().sub(vector(...a)),mid=end.addScaledVector(v,-.5);
-    const p=part(g,new T.CylinderGeometry(s,r,v.length(),12),c,...mid.toArray());
+    const p=part(g,new T.CylinderGeometry(s,r,v.length(),small?8:12),c,...mid.toArray());
     p.quaternion.setFromUnitVectors(vector(0,1,0),v.normalize());
     return p;
   }
@@ -103,6 +103,33 @@ function buildHerd(T,parent,glow){
     rod(coat,elbow,wrist,.022,.013,red);
     oval(coat,...wrist,.012,.012,.011,skin);
   }
+  // One indexed draw per joint. Bake the local transforms, normals and
+  // colours, retaining the separate knees, horns on head, reed and tassel.
+  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.79});
+  const normal=new T.Matrix3(),v=vector();
+  function bind(j){
+    const positions=[],normals=[],rgb=[],index=[];
+    for(const part of [...j.children]){
+      if(part.isGroup){bind(part);continue;}
+      part.updateMatrix();normal.getNormalMatrix(part.matrix);
+      const g=part.geometry,attrs=g.attributes,base=positions.length/3,col=part.material.color;
+      for(let i=0;i<attrs.position.count;i++){
+        v.fromBufferAttribute(attrs.position,i).applyMatrix4(part.matrix);
+        positions.push(v.x,v.y,v.z);
+        v.fromBufferAttribute(attrs.normal,i).applyNormalMatrix(normal);
+        normals.push(v.x,v.y,v.z);rgb.push(col.r,col.g,col.b);
+      }
+      for(const a of g.index.array)index.push(base+a);
+      j.remove(part);if(g!==sphere)g.dispose();
+    }
+    if(!index.length)return;
+    const geo=new T.BufferGeometry();
+    for(const [key,values] of [['position',positions],['normal',normals],['color',rgb]])
+      geo.setAttribute(key,new T.Float32BufferAttribute(values,3));
+    geo.setIndex(index);j.add(new T.Mesh(geo,cloth));
+  }
+  bind(group);sphere.dispose();
+  paints.forEach(p=>p.dispose());
   glow(group,0,.004,0,.58,.23,[[0,'#24271dd9'],[.62,'#29301ba8'],[1,'#38361100']],true);
   function update(t,state){
     const stride=sin(t*.43),pace=t*3.9;

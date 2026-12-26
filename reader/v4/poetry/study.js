@@ -6,7 +6,10 @@ function verseRecord(p){
 function verseComplete(p){return verseRecord(p).mask===15;}
 function showVerses({layer,state,poem,leave,paint,village,time}){
   const sounds=verseSounds(), saved=verseRecord(poem);
-  const defaults={...state},key=verseStore(poem);
+  const prepared=sounds.prepare();
+  const take={film:false,line:-1,progress:0};
+  let lastLine=-2,stopAt=0,suspended=false,pausedAt=0;
+  const defaults={...state,sunset:null},key=verseStore(poem);
   const full=i=>poemLines[i]+(i%2?'。':'，');
   const controls=new AbortController();
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:controls.signal});
@@ -18,9 +21,17 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     <div id="poemBar">
       <button id="backPage" class="paper">${icon('left')}收回书页</button>
       <div id="modes" role="group" aria-label="学习方式">${titles.map(title=>'<button>'+title+'</button>').join('')}</div>
-      <button id="poemSound" class="paper" aria-label="环境音"></button>
+      <button id="poemSound" class="paper" aria-label="朗读和环境音"></button>
     </div>
-    <aside id="verseScroll" aria-label="${poem.title}">
+    <div id="cinema" hidden>
+      <div id="inscription" aria-live="polite"><span id="movieLine"></span><span id="poetMark">雷震</span></div>
+      <div id="cinemaTools">
+        <button id="holdFilm">暂停</button>
+        <div id="chapters" role="group" aria-label="按诗句选镜头"></div>
+        <button id="skipFilm">自己探索 ›</button>
+      </div>
+    </div>
+    <aside id="verseScroll"  aria-label="${poem.title}">
       <header class="verseTop"><h2>${poem.title}</h2><span class="seal">宋</span><span>雷震</span>
       <button id="readAll">朗读全诗</button></header>
       <div id="lessonBody"></div>
@@ -58,18 +69,81 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     $('poemSound').setAttribute('aria-pressed',!sounds.silent);
   }
   function stop(){
-    sounds.stop();readingNow=playing=false;
+    sounds.stop();readingNow=playing=suspended=false;
+    if(take.film){
+      take.film=false;take.line=-1;
+      state.sunset=null;
+      layer.classList.remove('cinematic');
+      $('cinema').hidden=true;
+      paper.inert=false;
+      paint();
+    }
     $('readAll').textContent='朗读全诗';
     body.querySelectorAll('.reading').forEach(b=>b.classList.remove('reading'));
   }
-  function read(lines){
-    if(readingNow){stop();return;}
-    stop();readingNow=true;$('readAll').textContent='停止';
-    if(sounds.silent){sounds.toggle();soundIcon();}
-    if(!sounds.read(lines,i=>{
-      body.querySelectorAll('#verses button,.reciteLine').forEach((b,j)=>b.classList.toggle('reading',j===i));
-    },stop))tell('设备没有中文朗读语音，跟随高亮诗句朗读吧。');
+  function playFrom(t){
+    suspended=false;
+    $('holdFilm').textContent='暂停';
+    if(!sounds.cue(t,stopAt)&&!sounds.silent)tell('声音未开启，可点暂停后继续播放。');
   }
+  function read(lines,auto=false){
+    if(readingNow&&!auto){stop();return;}
+    stop();
+    if(sounds.silent&&!auto){sounds.toggle();soundIcon();}
+    readingNow=true;lastLine=-2;
+    $('readAll').textContent='停止';
+    const whole=lines.length===4;
+    take.film=whole&&mode===0;
+    if(take.film){
+      layer.classList.add('cinematic');
+      $('cinema').hidden=false;paper.inert=true;
+      state.turn=0;
+    }
+    stopAt=reciteCues[lines.at(-1)+2];
+    playFrom(whole?0:reciteCues[lines[0]+1]);
+    sync();paint();
+  }
+  function sync(){
+    if(!readingNow||suspended)return take;
+    const t=sounds.position();
+    if(t>=stopAt-.002){stop();return take;}
+    const i=reciteCues.findIndex(c=>c>t)-2;
+    take.progress=clamp((t-reciteCues[i+1])/(reciteCues[i+2]-reciteCues[i+1]));
+    if(take.film){
+      take.line=i;
+      if(i<0)state.sunset=35;
+      else if(i===0)state.sunset=35+6*smooth(take.progress);
+      else if(i===1)state.sunset=reduced.matches?68:41+27*smooth(take.progress*1.26);
+      else state.sunset=68;
+    }
+    if(i!==lastLine){
+      lastLine=i;
+      layer.dataset.cue=i;
+      body.querySelectorAll('#verses button,.reciteLine').forEach((b,j)=>b.classList.toggle('reading',j===i));
+      if(take.film){
+        const label=$('movieLine');
+        label.textContent=i<0?poem.title:poemLines[i];
+        if(!reduced.matches)label.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:550,easing:'ease-out'});
+        Array.from($('chapters').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+        if(i===0||i===1)village.ripple({x:i===0?.17:.024,z:.04});
+      }
+      paint();
+    }
+    return take;
+  }
+  function pause(){
+    if(!take.film)return;
+    if(suspended){playFrom(pausedAt);return;}
+    pausedAt=sounds.position();sounds.stop();suspended=true;
+    $('holdFilm').textContent='继续';
+  }
+  on(document,'visibilitychange',()=>{if(document.hidden&&take.film&&!suspended)pause();});
+  ['一','二','三','四'].forEach((v,j)=>{
+    const b=btn($('chapters'),v,()=>{playFrom(reciteCues[j+1]);lastLine=-2;sync();paint();});
+    b.setAttribute('aria-label',poemLines[j]);
+  });
+  $('holdFilm').onclick=pause;
+  $('skipFilm').onclick=()=>{stop();$('readAll').focus({preventScroll:true});};
   function check(i,ok){
     if(i!==selected||mode!==0)return;
     const before=mask;
@@ -100,7 +174,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       else $('answer').textContent=state.hour<58?'再往山边移一点。':'太阳藏得太深了，往上移一点。';
     }
   }
-  function select(i){
+  function select(i,listen=false){
     stop();recording=false;selected=i;
     const [note,question,answers,right]=poemSteps[i];
     $('meaning').textContent=note;
@@ -130,23 +204,24 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     }
     if(i===3)flute(area);
     answers.forEach((label,j)=>btn($('options'),label,()=>check(i,j===right)));
-    markLines();paint();
+    markLines();take.line=i;paint();
+    if(listen&&!sounds.silent)read([i]);
   }
   function study(){
     body.innerHTML=`<div id="verses"></div>
       <div class="verseTools"><button id="readOne">听这一句</button><span id="verseProgress"></span><button id="nextVerse"></button></div>
       <section class="verseDetail"><p id="meaning"></p><div id="hands"></div><strong id="riddle"></strong>
       <div class="choices" id="options"></div><div id="answer" aria-live="polite"></div></section>`;
-    poemLines.forEach((_,i)=>btn($('verses'),full(i),()=>select(i)));
-    $('readOne').onclick=()=>read([selected]);
-    $('nextVerse').onclick=()=>selected===3?switchMode(2):select(selected+1);
-    select(selected);
+    poemLines.forEach((_,i)=>btn($('verses'),full(i),()=>select(i,true)));
+    $('readOne').onclick=()=>{take.line=selected;read([selected]);};
+    $('nextVerse').onclick=()=>selected===3?switchMode(2):select(selected+1,true);
+    select(selected);take.line=-1;
   }
   function flute(area){
     const keys=row(area,'bamboo'),tools=row(area,'verseTools');
     function play(i){
       if(sounds.silent){sounds.toggle();soundIcon();}
-      if(playing)stop();
+      if(playing||readingNow)stop();
       sounds.note(i);
       if(!recording)return;
       const now=performance.now();
@@ -307,7 +382,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     $('reveal').hidden=true;village.root.userData.hidden=false;paint();
   }
   function switchMode(i){
-    stop();recording=false;mode=i;
+    stop();recording=false;mode=i;take.line=-1;paint();
     layer.dataset.mode=i;
     $('sceneTip').hidden=i===2;
     $('sceneTip').textContent=i===1?'左右拖动看山水　·　点击池塘看水波':'点水面泛起涟漪　·　拖动落日';
@@ -327,7 +402,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     return 'orbit';
   }
   on(scene,'pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||mode===2)return;
+    if(!e.isPrimary||e.button!==0||mode===2||take.film)return;
     const which=hit(e);
     scene.setPointerCapture(e.pointerId);
     stroke={x:e.clientX,y:e.clientY,which,angle:state.turn,hour:state.hour};
@@ -359,14 +434,20 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
   Array.from(bar.children).forEach((b,i)=>b.onclick=()=>switchMode(i));
   $('backPage').onclick=leave;
   $('readAll').onclick=()=>read([0,1,2,3]);
-  $('poemSound').onclick=()=>{stop();sounds.toggle();soundIcon();};
+  $('poemSound').onclick=()=>{
+    if(!take.film){stop();sounds.toggle();soundIcon();return;}
+    const resume=suspended?pausedAt:sounds.position();
+    sounds.toggle();soundIcon();
+    if(take.film&&!suspended)playFrom(resume);
+  };
   soundIcon();
   return {
-    ready(){switchMode(0);sounds.ambient();},
+    prepared,sync,get suspended(){return suspended;},
+    ready(){switchMode(0);sounds.ambient();read([0,1,2,3],true);},
     stop(){stop();sounds.shutdown();},
     dispose(){
       controls.abort();clearTimeout(toastTimer);sounds.shutdown();
-      layer.classList.remove('wordless','blind','verseReady');
+      layer.classList.remove('wordless','blind','verseReady','cinematic');
     }
   };
 }

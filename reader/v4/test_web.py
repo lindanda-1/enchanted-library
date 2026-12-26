@@ -225,6 +225,8 @@ def run(browser, origin, mobile, capture, labs, personal=False):
             shot(key+'-original')
         position=t.inner_text('#number')
         t.click('#activity')
+        if key=='yw':
+            t.click('#skipFilm')
         selector='#verses button' if key=='yw' else '#positions button'
         t.locator(selector).first.click()
         shot(key)

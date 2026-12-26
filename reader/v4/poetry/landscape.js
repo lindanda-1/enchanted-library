@@ -1,6 +1,6 @@
 // The pop-up occupies about one and a half page widths. Everything in it
 // (including the water, the rider and the lighting) is in the reader scene.
-function createVillage(T, state, reduced) {
+function createVillage(T, state, reduced, small) {
   const root=new T.Group(), sky=new T.Group(), hills=new T.Group(), banks=new T.Group();
   root.add(sky,hills,banks);
   const V=(...args)=>new T.Vector3(...args), C=v=>new T.Color(v);
@@ -99,7 +99,7 @@ function createVillage(T, state, reduced) {
     const b=brush(),z0=-.587+.112*j,cols=[
       [0x96b2aa,0x577f80,0xfaf0ce],[0x53a69e,0x195366,0xc3d6b2],[0x367b66,0x103e43,0x8eaf7a]
     ][j].map(C);
-    const N=195,M=14;
+    const N=small?118:195,M=small?7:14;
     let prev;
     for(let i=0;i<=N;i++){
       const x=1.65*(i/N-.5),height=ridge(x,j),row=[];
@@ -119,7 +119,7 @@ function createVillage(T, state, reduced) {
       if(i>0){
         const p=row[M][0],q=prev[M][0];
         b.stroke(p,q,.0016,.001,C(0xb99a68));
-        if(j&&height>.19&&random()>.72)pine(x,p[1]-.008,p[2]+.002,.012+random()*.041,j===2?0x23493b:0x33645a);
+        if(j&&height>.19&&random()>(small?.81:.72))pine(x,p[1]-.008,p[2]+.002,.012+random()*.041,j===2?0x23493b:0x33645a);
       }
       prev=row;
     }
@@ -136,7 +136,7 @@ function createVillage(T, state, reduced) {
   disc.rotation.x=-.31;
   glow(sun,0,0,-.013,.655,.655,[[0,'#ff8e35f0'],[.35,'#ffab4bad'],[.61,'#ffdb8160'],[1,'#ffca6500']]).rotation.x=-.31;
   const mist=[];
-  for(let i=0;i<14;i++){
+  for(let i=0;i<(small?8:14);i++){
     const x=(i%2?1:-1)*(.1+.51*random());
     const m=glow(hills,x,.13+.28*random(),-.46+.171*random(),.28+random()*.44,.019+random()*.053,
       [[0,'#fff3cda2'],[.48,'#fff2d26e'],[1,'#fff9d900']]);
@@ -260,10 +260,11 @@ function createVillage(T, state, reduced) {
       const xx=x+random()*.086-.045,yy=y+random()*.05;
       leaves.wash(xx,yy,z,.027+random()*.028,.016+random()*.018,C([0x36572c,0x84a043,0xa6af4e,0x63883b][j%4]));
     }
-    for(let j=0;j<7;j++){
+    for(let j=0;j<(small?5:7);j++){
       let p=[x+random()*.092-.037,y+.01,z+.003];const len=.069+.194*random();
-      for(let i=0;i<15;i++){
-        const q=[p[0]+(sin(k*42+j-i*.27)*.004)-.001,p[1]-len/15,p[2]+.001];
+      const segments=small?10:15;
+      for(let i=0;i<segments;i++){
+        const q=[p[0]+(sin(k*42+j-i*.27)*.004)-.001,p[1]-len/segments,p[2]+.001];
         const c=C([0x9bb442,0x708e3c,0x617f47,0xd2cf62][(j+k)%4]);
         leaves.stroke(p,q,.00085,.00076,c);
         leaves.stroke(q,[q[0]+.01*(i%2?1:-1),q[1]-.023,q[2]],.0036,.0001,c);
@@ -297,12 +298,12 @@ function createVillage(T, state, reduced) {
     bird.scale.setScalar(.65+j*.056);
     return bird;
   });
-  const hero=buildHerd(T,banks,glow);
+  const hero=buildHerd(T,banks,glow,small);
   const sunPoint=V(),sunOffset=.006;
   let time=0;
   function update(t,rise){
     time=t;
-    const dusk=state.hour/100, wind=state.wind/80+.16;
+    const dusk=(state.sunset??state.hour)/100, wind=state.wind/80+.16;
     const y=.771-dusk*.742;
     sun.position.set(sunOffset,y,-.652);
     hills.scale.y=state.ridge/100;

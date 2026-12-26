@@ -49,6 +49,14 @@ frame.onpointerdown=e=>{
   drag={x,y,dir,id:e.pointerId,t:0,velocity:0,last:e.timeStamp};
   corner=clamp((y-middle)/(unit*D*.39),-1,1);
 };
+// Coalesce touch samples without dropping any velocity or curl information.
+function dragFrame(d){
+  if(d.pending)return;
+  d.pending=requestAnimationFrame(()=>{
+    d.pending=0;
+    if(drag===d&&d.ready)drawRead(book,pages,d.to,d.t);
+  });
+}
 frame.onpointermove=e=>{
   if(busy)return;
   const x=e.clientX,y=e.clientY;
@@ -67,7 +75,7 @@ frame.onpointermove=e=>{
     frame.style.cursor='grabbing';
     d.loading=prepare(book,d.to).then(()=>{
       d.ready=true;
-      if(drag===d)drawRead(book,pages,d.to,d.t);
+      if(drag===d)dragFrame(d);
     }).catch(()=>{d.failed=true;});
   }
   if(!d.to)return;
@@ -75,7 +83,7 @@ frame.onpointermove=e=>{
   corner=clamp((d.y*.72+y*.28-middle)/(unit*D*.39),-1,1);
   d.velocity=mix(d.velocity,(t-d.t)*1000/Math.max(e.timeStamp-d.last,12),.58);
   d.last=e.timeStamp;d.t=t;
-  if(d.ready)drawRead(book,pages,d.to,d.t);
+  if(d.ready)dragFrame(d);
 };
 async function release(e,cancel=false) {
   if(press&&press.id===e.pointerId){

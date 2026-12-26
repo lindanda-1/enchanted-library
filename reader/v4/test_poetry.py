@@ -21,7 +21,14 @@ def lesson(browser, url, mobile, capture):
     t.on('console', lambda msg: errors.append(msg.text[:200]) if msg.type == 'error' else None)
     t.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
     t.on('request', lambda r: fetches.append(r.url))
-    t.set_default_timeout(14000)
+    # Observe real playback calls without replacing the browser audio clock.
+    t.add_init_script("""window.takes=[];
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args) {
+        if(this.buffer?.duration>20)window.takes.push([this.context.state,...args]);
+        return start.apply(this,args);
+      };""")
+    t.set_default_timeout(24000)
     loc = t.locator
 
     def press(selector, n=0):
@@ -45,13 +52,32 @@ def lesson(browser, url, mobile, capture):
     else:
         t.mouse.click(942, 623)
     t.wait_for_selector('#poemLayer.verseReady')
-    expect(loc('#windowView img')).to_be_visible()
+    expect(loc('#windowView canvas')).to_be_visible()
+    expect(loc('#cinema')).to_be_visible()
+    assert t.evaluate('takes[0][0]') == 'running'
+    assert t.evaluate('takes[0].slice(2)') == [0, 21.35]
+    press('#holdFilm')
+    expect(loc('#holdFilm')).to_have_text('继续')
+    press('#holdFilm')
+    for i, line in enumerate(['草满池塘水满陂', '山衔落日浸寒漪', '牧童归去横牛背', '短笛无腔信口吹']):
+        press('#chapters button', i)
+        expect(loc('#movieLine')).to_have_text(line)
+        assert t.evaluate('takes.at(-1)[2]') == [3.24,7.56,11.92,16.20][i]
+    press('#poemSound')
+    expect(loc('#poemSound')).to_have_attribute('aria-pressed','false')
+    press('#poemSound')
+    expect(loc('#poemSound')).to_have_attribute('aria-pressed','true')
+    press('#skipFilm')
+    expect(loc('#cinema')).to_be_hidden()
     expect(loc('#verses button')).to_have_count(4)
     expect(loc('#options button').first).to_be_in_viewport()
     shot('scope')
     press('#readAll')
+    expect(loc('#cinema')).to_be_visible()
+    press('#skipFilm')
+    press('#readOne')
     expect(loc('#verses button').first).to_have_class('reading')
-    press('#readAll')
+    press('#readOne')
     press('#options button', 1)
     expect(loc('#answer')).to_contain_text('再想')
     press('#options button', 0)
@@ -131,6 +157,7 @@ def lesson(browser, url, mobile, capture):
         press('#activity')
     else:
         t.mouse.click(816, 270)
+    press('#skipFilm')
     expect(loc('#verseProgress')).to_have_text('研读完成')
     press('#verses button', 3)
     expect(loc('#playTune')).to_be_enabled()

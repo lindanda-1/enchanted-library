@@ -151,6 +151,8 @@ def exercise(chromium, url, mobile, books, capture, fallback=False):
             shows(9)
         page.click('#activity')
         if yw:
+            if not fallback:
+                page.click('#skipFilm')
             page.locator('#verses button').nth(1).click()
             page.locator('#hour').focus()
             page.keyboard.press('End')
