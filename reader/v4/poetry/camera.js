@@ -29,7 +29,7 @@ function poetryCamera(village,state){
       lastKey=key;
     }
     const to=id===-1&&!film?still.slice():view(id,phase,film,portrait);
-    to[7]=id===-1||(!village.shot&&id===1)?0:1;
+    to[7]=id===-1||(village.sunWorld&&id===1)?0:1;
     const elapsed=now-changed;
     const blend=reduced.matches?1:smooth(elapsed/(film?1070:820));
     current=to.map((v,j)=>mix(from[j],v,blend));

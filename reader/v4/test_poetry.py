@@ -11,6 +11,44 @@ from playwright.sync_api import expect, sync_playwright
 from test_web import QuietHandler, check_package
 
 
+def check_cut_paper(browser, folder):
+    """Scrub the shipped scene independently of GPU speed and the real audio clock."""
+    page = browser.new_page()
+    page.add_script_tag(path=Path(__file__).resolve().parents[2]/'vendor/three.min.js')
+    page.add_script_tag(path=folder/'cunwan.js')
+    page.evaluate("""() => {
+      const state={hour:24,sunset:null,wind:45,grass:92,level:95,side:true,path:0,ridge:100};
+      const v=createVillage(THREE,state,false,false);
+      const frame=(time,rise,line=-1,progress=0,film=false)=>{
+        v.update(time,rise,{line,progress,film});
+        v.root.updateMatrixWorld(true);
+        v.root.traverse(obj=>{
+          if(!obj.matrixWorld.elements.every(Number.isFinite))throw Error('Invalid transform');
+        });
+      };
+      function check(ok, label){ if(!ok)throw Error(label); }
+      frame(0,0);check(!v.root.visible,'Closed paper');
+      frame(.25,.125);const tilt=v.animal.rotation.x;
+      frame(2,1);check(Math.abs(v.animal.rotation.x-tilt)>.1,'Hinged entrance');
+      const high=v.sunWorld().y, wide=v.water.matrixWorld.elements[0];
+      state.hour=68;state.level=5;
+      frame(2.5,1);
+      check(high>v.sunWorld().y && wide>v.water.matrixWorld.elements[0],'Sun and water');
+      frame(3,1,2,0,true);const startX=v.animal.position.x;
+      frame(5,1,2,1,true);check(startX>v.animal.position.x,'Walking home');
+      frame(6,1,3);
+      const visible=()=>{let n=0;v.root.traverseVisible(obj=>{if(obj.isMesh)n++;});return n;};
+      const rest=visible();
+      v.blow(3);frame(6.2,1,3);check(visible()>rest,'Note launches a bird');
+      frame(8,1,3);check(visible()===rest,'Bird retired');
+      frame(9,.5);frame(10,0);check(!v.root.visible,'Fold back');
+      const texture=v.water.material.map;
+      v.dispose();check(texture.image.width===1,'Paper canvas released');
+    }""")
+    page.close()
+    print('Paper hinges, sun, water, walk, flute, return and disposal OK')
+
+
 def lesson(browser, url, mobile, capture):
     tag = 'phone' if mobile else 'desktop'
     w, h = (390, 844) if mobile else (1280, 800)
@@ -195,6 +233,7 @@ if __name__ == '__main__':
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'),
                                      args=['--enable-unsafe-swiftshader'])
+        check_cut_paper(browser, args.folder)
         for mobile in (False, True):
             lesson(browser, f'http://127.0.0.1:{server.server_port}/', mobile, args.capture)
         browser.close()

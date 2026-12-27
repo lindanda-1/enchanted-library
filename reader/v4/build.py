@@ -122,7 +122,9 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     lab = science.lab_script(web).encode()
     window_url = 'window.png' if web else 'data:image/png;base64,'+encode((ROOT/'assets/images/room.png').read_bytes())
     track = encode((HERE/'poetry/cunwan.mp3').read_bytes())
-    poem_src = ("'use strict';(()=>{\n"+read(HERE/'poetry/herd.js')+'\n'+read(HERE/'poetry/landscape.js')+
+    cut = ('motion', 'stock', 'window', 'views', 'pasture', 'herd', 'play')
+    village = '\n'.join(read(HERE/'poetry'/'cut'/f'{part}.js') for part in cut)
+    poem_src = ("'use strict';(()=>{\n"+village+
                 '\nwindow.createVillage=createVillage;window.cunwanScore="'+track+'";})();').encode()
     worlds = ("'use strict';(()=>{\n"+read(HERE/'unit/world.js')+'\n'+read(HERE/'unit/scenes.js')+
               '\nwindow.createPaperWorld=createPaperWorld;})();').encode()

@@ -49,8 +49,18 @@ async function beginPoetry(poem){
     village.root.position.y+=.006;
     village.root.position.x+=(1-slope)*(lesson?(singlePage?0:shot.offset*1.72):singlePage?.13:.37);
     village.root.position.z+=(1-slope)*(poem.id==='fields'?-.3:.46);
+    if(village.timedFolds){
+      // Leave the illustration with the small first cuts, then move inland
+      // before the full near bank appears.
+      const shift=1-smooth(opening*2.25);
+      village.root.position.z=pivot.z+.38*shift;
+      village.root.position.x=pivot.x+(singlePage?.13:.37)*shift;
+    }
     village.root.rotation.y=state.turn*slope;
-    village.update(time(),slope,take);
+    // The spring integrator expects elapsed time. Undo the easing of the
+    // shared camera for the cut-paper hinges alone.
+    const rise=village.timedFolds ? .5-Math.sin(Math.asin(1-2*opening)/3) : slope;
+    village.update(time(),rise,take);
     if(village.root.userData.hidden)village.root.visible=false;
     if(departing){
       const blend=smooth((opening-.58)/.42);
@@ -124,6 +134,7 @@ async function beginPoetry(poem){
     director=poetryCamera(village,state);
     stage.add(village.root);
     document.body.classList.add('inVerse');
+    $('stage').scrollTo(0,0);
     $('stage').inert=true;layer.hidden=false;layer.inert=false;
     ui=showVerses({layer,state,poem,leave,paint,village,time});
     await Promise.all([ui.prepared,animate(2020,t=>{opening=smooth(t);draw(performance.now());})]);

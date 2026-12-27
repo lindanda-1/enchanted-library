@@ -212,6 +212,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     if(field==='flight'||field==='rain')sounds.note(2,.16,true);
   }
   function villageActivity(area,i){
+    $('sceneTip').textContent=['调高青草和水位 · 点池塘看水纹','拖动落日 · 看山间和水中','换一换坐姿 · 看牧童的双脚','点笛孔吹奏 · 看纸鸟飞向哪里'][i];
     if(i===0){
       const observe=()=>{
         $('answer').textContent=state.grass>76&&state.level>80?'草长得密，水涨到池边。读一读两个“满”。':'把水和草都调高，看看池塘边。';
@@ -249,7 +250,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     function play(i){
       if(sounds.silent){sounds.toggle();soundIcon();}
       if(playing||readingNow)stop();
-      sounds.note(i);
+      sounds.note(i);village.blow?.(i);paint();
       if(!recording)return;
       const now=performance.now();
       melody.push([i,melody.length?clamp(now-lastBeat,120,1350):0]);lastBeat=now;
@@ -273,7 +274,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       let wait=0;playing=true;
       for(const [i,dt] of saved.tune){
         wait+=dt;
-        sounds.later(()=>sounds.note(i),wait);
+        sounds.later(()=>{sounds.note(i);village.blow?.(i);paint();},wait);
       }
       sounds.later(()=>playing=false,wait+620);
     },'playTune');
@@ -461,7 +462,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       village.toggle(selected,old,state[field],time());
     }
     if(stroke?.which==='calf'&&Math.abs(stroke.x-e.clientX)<7&&mode===0){
-      if(selected===3){sounds.note(Math.floor(Math.random()*5));}
+      if(selected===3){const n=Math.floor(Math.random()*5);sounds.note(n);village.blow?.(n);paint();}
       else select(3);
     }
     stroke=null;
