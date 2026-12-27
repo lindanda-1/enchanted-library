@@ -9,7 +9,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
   const spec=lessonData[poem.id],name=poem.short||poem.title;
   const {lines:poemLines,steps:poemSteps,cues:reciteCues=[0,4,8.5,13,17.5,22]}=spec||villageLesson;
   const listenLabel=poem.prose?'重听导读':'朗读全诗';
-  layer.dataset.story=poem.id;
+  layer.dataset.story=poem.id;layer.dataset.name=name;
   const sounds=verseSounds(poem.id), saved=verseRecord(poem);
   const prepared=sounds.prepare();
   const take={film:false,line:-1,progress:0};
@@ -21,6 +21,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
   let selected=0,mode=0,verseLevel=0,readingNow=false,toastTimer,stroke=null;
   let mask=(saved.mask|0)&15,melody=[],recording=false,lastBeat=0,playing=false;
   const titles=poem.prose?['情境导读','观察手记','阅读挑战']:['逐句赏析','我的画卷','背诵挑战'];
+  titles.push('词句精讲');
   layer.innerHTML=`
     <div id="poetryScene" aria-label="轻触场景互动，左右拖动观察"></div>
     <div id="poemBar">
@@ -83,6 +84,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       paper.inert=false;
       paint();
     }
+    body.querySelectorAll('.rhythm .now').forEach(s=>s.classList.remove('now'));
     $('readAll').textContent=listenLabel;
     body.querySelectorAll('.reading').forEach(b=>b.classList.remove('reading'));
   }
@@ -108,6 +110,23 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     playFrom(whole?0:reciteCues[lines[0]+1]);
     sync();paint();
   }
+  // Phrase onsets measured against the edited lines, relative to their
+  // individual audio cues. Use the reader clock during play, seek and resume.
+  const beats={
+    fields:[[.36,1.07,2.16,3.31],[.36,1.06,2.12,3.39],[.36,1.05,2.02,3.23],[.36,1.19,2.38,3.76]],
+    ice:[[.34,1.11,1.91,3],[.34,1.02,1.93,3.06],[.34,1.36,2.13,3.5],[.06,.81,1.61,2.79]],
+    cunwan:[[.34,1.06,2.21,3.37],[.34,1.13,2.25,3.44],[.34,1.12,2.05,3.24],[.34,1.08,2.23,3.33]]
+  }[poem.id];
+  let highlighted=-1;
+  function phrases(i,t){
+    if(!beats||i<0||i>3||reduced.matches)return;
+    const elapsed=t-reciteCues[i+1];
+    const word=beats[i].filter(at=>elapsed>=at).length-1;
+    if(word===highlighted)return;
+    highlighted=word;
+    const row=take.film?$('movieLine'):mode===3?body.querySelector('.rhythm'):null;
+    if(row)Array.from(row.children).forEach((el,j)=>el.classList.toggle('now',word===j));
+  }
   function sync(){
     if(!readingNow||suspended)return take;
     const t=sounds.position();
@@ -125,18 +144,25 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       else state.sunset=68;
     }
     if(i!==lastLine){
+      highlighted=-1;
       lastLine=i;
       layer.dataset.cue=i;
       body.querySelectorAll('#verses button,.reciteLine').forEach((b,j)=>b.classList.toggle('reading',j===i));
       if(take.film){
         const label=$('movieLine');
         label.textContent=i<0?(poem.prose?name+' · 导读':poem.title):poemLines[i];
+        if(beats&&i>=0&&i<4){
+          label.replaceChildren(...readings[poem.id].rows[i].beat.split('／').map(s=>{
+            const word=document.createElement('span');word.textContent=s;return word;
+          }));
+        }
         if(!reduced.matches)label.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:550,easing:'ease-out'});
         Array.from($('chapters').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
         if(!spec&&(i===0||i===1))village.ripple({x:i===0?.17:.024,z:.04});
       }
       paint();
     }
+    phrases(i,t);
     return take;
   }
   function pause(){
@@ -410,15 +436,66 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     layer.classList.remove('wordless','blind');
     $('reveal').hidden=true;village.root.userData.hidden=false;paint();
   }
+  let exitCoach=null;
   function switchMode(i){
+    exitCoach?.();
     stop();recording=false;mode=i;take.line=-1;paint();
     layer.dataset.mode=i;
     $('sceneTip').hidden=i===2;
     $('sceneTip').textContent=spec?'左右拖动观察细节':i===1?'左右拖动看山水　·　点击池塘看水波':'点水面泛起涟漪　·　拖动落日';
-    $('readAll').hidden=i===1;
+    $('readAll').hidden=i===1||i===3;
     Array.from(bar.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
-    if(i===0)study();else if(i===1)compose();else if(poem.prose)readingChallenge(body,spec,saved,save,row,btn);else recite(verseLevel);
+    if(i===3)coach();else if(i===0)study();else if(i===1)compose();else if(poem.prose)readingChallenge(body,spec,saved,save,row,btn);else recite(verseLevel);
     paper.scrollTop=0;
+  }
+  function coach(){
+    $('sceneTip').textContent=poem.prose?'先看细节，再回课本找依据':'听停顿，品词义，再说说画面';
+    const old={...state};
+    const actions={
+      fields:['昼夜交替','转动纺轮','模仿大人','看瓜苗'],
+      ice:['从盆中取冰','穿彩丝','听清响','听碎响'],
+      cunwan:['看两个满','落日入山','换个坐姿','吹一声'],
+      garden:['找蜻蜓','看谷穗','扬水花','看花开'],
+      moon:['看倒影','看星空','对照远山','回到故乡'],
+      plum:['展开诗卷','看墨梅','加风雪','送手绢']
+    };
+    function choose(i){
+      stop();take.line=i;
+      if(i>=0)selected=i;
+      village.cancel?.();
+      if(i>=0&&spec){
+        spec.actions.forEach(([key],n)=>state[key]=+(n<=i)*100);
+        if(poem.id==='garden'){state.buds=95;state.flight=i?0:8;}
+        if(poem.id==='fields'&&i>=2)state.dusk=0;
+        if(poem.id==='moon'&&i===3)state.memory=100;
+        if(poem.id==='plum'&&i>0)state.letter=0;
+      }else if(i>=0){
+        state.turn=0;state.hour=i===1?24:68;state.side=true;state.level=state.grass=98;
+      }
+      paint();
+    }
+    function showScene(i){
+      if(spec){
+        const [field]=spec.actions[i];
+        const a=state[field];
+        if(poem.id==='ice'&&i===3){
+          state.shatter=100;village.toggle(i,0,100,time());soundEffect(field);
+        }else if(poem.id==='ice'&&i===2){
+          state.strike=100;village.toggle(i,0,100,time());soundEffect(field);
+        }else{
+          state[field]=a>50?0:100;village.toggle(i,a,state[field],time());soundEffect(field);
+        }
+      }else if(i===0){
+        state.grass=state.level=state.grass>70?22:98;
+      }else if(i===1)state.hour=state.hour===68?24:68;
+      else if(i===2)state.side=!state.side;
+      else{const pitch=Math.floor(Math.random()*6);sounds.note(pitch);village.blow(pitch);}
+      paint();
+    }
+    exitCoach=()=>{Object.assign(state,old);village.cancel?.();exitCoach=null;};
+    readingCoach({layer,body,paper,poem,start:selected,btn,row,choose,showScene,labels:actions[poem.id],
+      replay:()=>{if(readingNow)stop();read([selected]);},
+      goStudy:i=>{selected=i;switchMode(0);take.line=i;paint();},saved,save});
   }
   function hit(e){
     if(spec)return 'unit';
@@ -432,7 +509,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     return 'orbit';
   }
   on(scene,'pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||mode===2||take.film)return;
+    if(!e.isPrimary||e.button!==0||mode===2||mode===3||take.film)return;
     const which=hit(e);
     scene.setPointerCapture(e.pointerId);
     stroke={x:e.clientX,y:e.clientY,which,angle:state.turn,hour:state.hour};

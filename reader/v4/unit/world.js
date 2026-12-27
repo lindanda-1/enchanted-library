@@ -185,7 +185,44 @@ function createPaperWorld(T,state,reduced,small,id){
     }
     return flakes;
   }
-  const kit={art,group,rand,pick,calligraphy,ball,stick,box,line,haze,shadow,base,mountains,cottage,child,blossom,tufts,snow,
+
+  function clayButterfly(){
+    const {poses,groups}=window.gardenSculpt;
+    const body=group(art);
+    body.name='Clay butterfly';
+    const parts=[body,group(body),group(body)];
+    groups.forEach((meshes,i)=>{
+      const pos=[],col=[],idx=[];
+      for(const [hex,coords,indices] of meshes){
+        const base=pos.length/3, pigment=new T.Color(hex);
+        for(const value of coords)pos.push(value/10000);
+        for(let j=0;j<coords.length;j+=3)col.push(pigment.r,pigment.g,pigment.b);
+        for(const k of indices)idx.push(base+k);
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const normal=geo.attributes.normal;
+      for(let j=0;j<normal.count;j++){
+        const d=.73+.42*(.36*normal.getX(j)+.72*normal.getY(j)+.58*normal.getZ(j));
+        for(let k=0;k<3;k++)col[3*j+k]*=d;
+      }
+      geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+      parts[i].add(new T.Mesh(geo,mat));
+    });
+    body.scale.setScalar(3.15);
+    return (time,flight)=>{
+      const frame=Math.max(0,Math.floor(time*12))%poses.length;
+      const [x,y,roll,flap]=poses[frame];
+      const u=flight;
+      body.position.set(-.46+.53*u+4*x,.51+4*y+.046*Math.sin(u*Math.PI),.24+.13*u);
+      body.rotation.set(-.08,.16-.26*u,roll-.12);
+      parts[1].rotation.y=-flap;
+      parts[2].rotation.y=flap;
+    };
+  }
+  const kit={clayButterfly,art,group,rand,pick,calligraphy,ball,stick,box,line,haze,shadow,base,mountains,cottage,child,blossom,tufts,snow,
     dark,wood,milk,gold,jade,tau,sin,cos,PI};
   const story=stories[id](kit);
   for(const [g,b] of batches){
@@ -196,6 +233,13 @@ function createPaperWorld(T,state,reduced,small,id){
   }
   for(const src of models.values())src.dispose();
   batches.clear();models.clear();
+  const staging={
+        fields:[[.35,.36],[.06,.74],[.27,.43],[.49,.33]],
+        ice:[[.39,.29],[.15,.37],[.07,.14],[.023,.18]],
+        garden:[[.08,.58],[.3,.56],[.23,.44],[.22,.59]],
+        moon:[[.31,.39],[.09,.53],[.09,.59],[.29,.5]],
+        plum:[[.05,.55],[.24,.58],[.09,.72],[.22,.53]]
+      }[id];
   function update(t,rise,take){
     root.visible=rise>.001;
     art.scale.set(.18+.82*rise,.0001+rise,.18+.82*rise);
@@ -208,7 +252,10 @@ function createPaperWorld(T,state,reduced,small,id){
         return intro*(1-end*end*(3-2*end));
       }
       if(i!==take.line)return +(i<take.line);
-      const u=reduced?1:Math.min(1,take.progress*1.4);
+      // Hold the change until the reader reaches the verb. The ice breaks
+      // sharply on 忽, after the previous ringing sound has died away.
+      const [begin,span]=staging[i];
+      const u=reduced?1:Math.min(1,Math.max(0,(take.progress-begin)/span));
       return u*u*(3-2*u);
     });
     // A tap moves the control through the same intermediate poses as a drag.

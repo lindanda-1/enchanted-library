@@ -131,7 +131,7 @@ stories.ice=({art,group,rand,ball,stick,box,base,child,snow,haze,shadow,
     }
   };
 };
-stories.garden=({art,group,rand,pick,ball,stick,box,base,child,blossom,tufts,
+stories.garden=({clayButterfly,art,group,rand,pick,ball,stick,box,base,child,blossom,tufts,
                  gold,milk,dark,wood,jade,tau,sin,cos})=>{
   base(0xa3c957,0x916336);
   for(let i=0;i<19;i++){
@@ -182,8 +182,20 @@ stories.garden=({art,group,rand,pick,ball,stick,box,base,child,blossom,tufts,
     stick(art,x,.07,z,x,.132,z,.004,jade);
     blossom(art,x,.138,z,.021,pick([0xff5563,0xfffaf3,0xf89436]));
   }
-  const wings=[];
-  for(let i=0;i<4;i++){
+  const fly=clayButterfly(),wings=[];
+  // A dragonfly has a slender segmented abdomen and two pairs of long wings.
+  // It is distinct from the butterflies at the opening of the text.
+  const dragon=group(art);
+  for(let j=0;j<9;j++)ball(dragon,-.012*j,0,0,.009,.009-j*.00055,.008,j%2?0x036979:0x30a28d);
+  for(const s of [-1,1])ball(dragon,.016,.004,s*.009,.013,.014,.012,dark);
+  const vanes=[];
+  for(const s of [-1,1])for(const j of [-1,1]){
+    const vane=group(dragon,-.016+.013*j,0,0);
+    ball(vane,j*.013,.056*s,0,.014,.065,.006,0xc1eaff,-s*j*.23);
+    stick(vane,0,0,0,j*.026,.11*s,0,.0018,0x357983);
+    vanes.push([vane,s]);
+  }
+  for(let i=1;i<4;i++){
     const bug=group(art);ball(bug,0,0,0,.005,.035,.008,dark);
     for(const k of [-1,1]){
       const wing=group(bug);
@@ -201,6 +213,12 @@ stories.garden=({art,group,rand,pick,ball,stick,box,base,child,blossom,tufts,
     keys:['flight','grain','rain','buds'],
     views:[[-.395,.458,.095,.24,-.34,1.59],[.39,.271,.213,.21,.21,2.23],[-.023,.343,.125,.27,-.36,1.66],[-.065,.348,.062,.34,.13,1.23]],
     animate(t,f,g,r,b){
+      fly(t,f);
+      dragon.position.set(.26-.59*f+.082*cos(3*t),.435+.105*sin(4*f+t*2.45),.365);
+      dragon.rotation.z=.29*sin(2.35*t);
+      dragon.rotation.y=Math.PI;
+      dragon.visible=f>.18&&r<.7;
+      vanes.forEach(([v,s])=>v.rotation.x=s*(.71+.4*sin(22*t)));
       stalk.rotation.z=-g*1.27;
       petals.scale.y=.79+.21*b+.02*sin(t);
       kid.right.rotation.x=-.71*r;kid.head.rotation.x=-.18*r;grandpa.head.rotation.x=.21+.06*sin(t);

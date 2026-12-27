@@ -63,7 +63,7 @@
 #verseHint:empty,.wordless :is(#verseScroll,#sceneTip,#modes,#verseHint){display:none}
 #poemLayer #reveal{pointer-events:auto}
 #poemLayer.blind #poetryScene{backdrop-filter:blur(16px);background:#253e34a6}
-#poemLayer.blind:before{content:"村 晚";position:absolute;inset:42% 0 auto;text-align:center;font:600 40px var(--serif);color:#fffbea;letter-spacing:.25em;z-index:1;pointer-events:none}
+#poemLayer.blind:before{content:attr(data-name);position:absolute;inset:42% 0 auto;text-align:center;font:600 40px var(--serif);color:#fffbea;letter-spacing:.25em;z-index:1;pointer-events:none}
 @media(max-height:720px) and (orientation:landscape){
  #poemBar{top:9px;left:2%;right:2%}
  #verseScroll{top:63px;left:2%;max-height:calc(100% - 75px);transform:none;padding:15px;font-size:14px;width:clamp(244px,30vw,315px)}

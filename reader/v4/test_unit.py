@@ -69,6 +69,57 @@ def lesson(browser, url, mobile, capture):
         press('#skipFilm')
         t.wait_for_timeout(240)
         shot(key)
+        press('#modes button',3)
+        expect(loc('.focusNav button')).to_have_count(5)
+        # Check all four close readings, including later text references.
+        summaries = loc('.focusNav').evaluate("""nav => {
+          const summaries=[];
+          for (let i of [3,2,1,0]) {
+            document.querySelectorAll('.focusNav button')[i].click();
+            const q=s=>document.querySelector(s);
+            const hidden=q('.reply').textContent;
+            q('#getHint').click();
+            const hint=q('.reply').textContent;
+            q('#explain').click();
+            summaries.push([q('.rhythm').textContent,
+              document.querySelectorAll('.wordEntry small').length,
+              q('#readClue').textContent, !hidden && !!hint && hint!==q('.reply').textContent]);
+          }
+          document.querySelector('.focusNav button').click();
+          return summaries;
+        }""")
+        assert len({title for title, *_ in summaries})==4
+        assert all(n>=2 and '页' in ref and ok for _,n,ref,ok in summaries)
+        if j<3:
+            assert all(len(title)==7 for title,*_ in summaries)
+        press('#listenFocus')
+        press('#seeFocus')
+        press('#readClue')
+        t.wait_for_function('document.querySelector("#evidence img")?.naturalWidth===1274')
+        press('.sourceBack')
+        press('#getHint')
+        expect(loc('.reply')).not_to_be_empty()
+        hint = loc('.reply').inner_text()
+        press('#explain')
+        expect(loc('.reply')).not_to_have_text(hint)
+        press('#nextFocus')
+        expect(loc('.focusNav button').nth(1)).to_have_attribute('aria-pressed','true')
+        press('.focusNav button',4)
+        draft = '昼出耘田夜绩麻，村庄儿女各当家。童孙未解供耕织，也傍桑阴学种瓜。' if key=='fields' else '我读到的画面'
+        if key=='fields':
+            loc('#writeBack').fill(draft.replace('耘','云'))
+            press('#checkWriting')
+            expect(loc('.reply')).to_contain_text('第1句第3字')
+        loc('#writeBack').fill(draft)
+        if key=='fields':
+            press('#checkWriting')
+            expect(loc('.reply')).to_contain_text('顺序都对')
+        press('#saveDraft')
+        press('.focusNav button',0)
+        press('.focusNav button',4)
+        expect(loc('#writeBack')).to_have_value(draft)
+        shot(key+'-writing')
+        press('#modes button',0)
         if key!='cunwan':
             for i in range(4):
                 press('#verses button',i)

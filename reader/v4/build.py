@@ -132,6 +132,9 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     for story in ('fields','ice','garden','moon','plum'):
         track = encode((HERE/'unit'/f'{story}.mp3').read_bytes())
         extras[f'unit-{story}.js'] = ('window.bookClips??={};window.bookClips["'+story+'"]="'+track+'";').encode()
+    # Keep the hand-modelled butterfly out of the other chapters' requests.
+    clay = json.loads(read(HERE / 'unit/butterfly.json'))
+    extras['unit-garden.js'] += ('window.gardenSculpt='+json.dumps(clay, separators=(',',':'))+';').encode()
     script = '\n'.join([
         "'use strict'; (() => {",
         'const books = ' + json.dumps(books, ensure_ascii=False) + ';',
@@ -141,7 +144,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
         'const tex = c => c;', read(ROOT/'src/art.js').replace("'P O E T R Y','G E O M E T R Y'", "'五 年 级  下 册','五 年 级  下 册'"), read(HERE/'lessons.js'),
         read(HERE / 'scene.js'), 'const roomURL='+json.dumps(window_url)+';',read(HERE / 'window-view.js'),
         read(HERE/'unit/catalog.js').replace('1211001502191','studio-yw' if showcase else '1211001502191'),
-        read(HERE/'activities.js'),read(HERE/'unit/learning.js'),read(HERE/'unit/notebook.js'),read(HERE/'poetry/camera.js'),read(HERE/'poetry/reader.js'),read(HERE/'poetry/sounds.js'),read(HERE/'poetry/study.js'), read(HERE/'local-pdf.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
+        read(HERE/'activities.js'),read(HERE/'unit/learning.js'),read(HERE/'unit/notebook.js'),read(HERE/'unit/notes.js'),read(HERE/'unit/coach.js'),read(HERE/'poetry/camera.js'),read(HERE/'poetry/reader.js'),read(HERE/'poetry/sounds.js'),read(HERE/'poetry/study.js'), read(HERE/'local-pdf.js'), read(HERE/'effects.js'), read(HERE / 'desk.js'), read(HERE/'turn.js'), '})();'
     ])
     html = (read(HERE / 'index.html')
             .replace('/* STYLE */', read(HERE / 'desk.css'))
@@ -149,7 +152,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
             .replace('/* THREE */', read(ROOT / 'vendor/three.min.js'))
             .replace('/* LICENSE */', '/*' + read(ROOT / 'vendor/THREE-LICENSE.txt') + '*/')
             .replace('/* APP */', script))
-    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css'))
+    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css'))
     start, end = html.split('<!-- PAGES -->')
     output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if web:
