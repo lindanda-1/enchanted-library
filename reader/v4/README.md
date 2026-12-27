@@ -1,4 +1,4 @@
-# 拾光书桌 · 魔法藏书阁 V4.2.2
+# 拾光书桌 · 魔法藏书阁 V4.2.3
 
 本目录在独立仓库中复用之前的五下阅读器、三科书桌场景和 V3 的原始科学课。首页模板须先构建。无需改动 V3 的源码、媒体或发布分支。
 
@@ -96,7 +96,7 @@ python3 reader/v4/test_pdf.py ../private-preview ../yw.pdf ../sx.pdf ../wrong.pd
 
 ### 代码和复测
 
-[书页互动开发准则](../../docs/INTERACTION.md)沿用窗前显微镜。新增原页入口需要在 `activities.js` 核对版本、电子页序和 UV 区域。原诗和题目保留在 `lessons.js`，与无 WebGL 的文字版共享。`poetry/reader.js` 控制当前书页上的入场、退场和资源回收，`poetry/study.js` 和 `poetry/sounds.js` 管理学习与声音。首个样板的山水、牧童和牛由 `poetry/landscape.js`、`poetry/herd.js` 生成。网页版进入时才请求 `cunwan.js`，单文件版内嵌。新诗需单独制作场景与逐句教学内容。
+[书页互动开发准则](../../docs/INTERACTION.md)沿用窗前显微镜。新增原页入口需要在 `unit/catalog.js` 核对版本、电子页序和 UV 区域。原诗和题目保留在 `lessons.js`，与无 WebGL 的文字版共享。`poetry/reader.js` 控制当前书页上的入场、退场和资源回收，`poetry/study.js` 和 `poetry/sounds.js` 管理学习与声音。首个样板的山水、牧童和牛由 `poetry/landscape.js`、`poetry/herd.js` 生成。网页版进入时才请求 `cunwan.js`，单文件版内嵌。新诗需单独制作场景与逐句教学内容。
 
 使用上面的个人构建和完整回归命令，再运行以下专项测试。截图含个人原页，留在仓库外。
 
@@ -112,3 +112,27 @@ python3 reader/v4/test_poetry.py ../private-preview --capture ../poetry-proof
 - `poetry/sounds.js` 以音频时钟控制朗读。换录音时需要重新核对 `reciteCues` 中的片头、四句起点和结尾秒数，同时更新 `test_poetry.py` 中的时点。音频不可用时画面仍可以继续。默认尊重阅读器静音状态。
 - `poetry/camera.js` 控制四段取景和过渡。与科学显微镜共用书页、相机和窗景，保留科学的原始景深变化。手机只在诗境中限制绘制分辨率，回到书页恢复阅读画质。关节内合并网格，手势合并至下一帧。
 - 沿用个人版构建和三项浏览器测试。验收手机时重点听四句是否与画面同步，拖动落日、横竖切换、锁屏后继续和回原页。浏览器模拟无法验证真实扬声器和手机 GPU 表现。
+
+## V4.2.3 语文 · 童年往事
+
+个人版进入语文书后点「前四课」，或访问 `/#unit`。选择作品先回到原页，再点正文、插图或底部活动按钮。轻点场景触发动作，左右拖动改变视角。点「收回书页」返回原来的位置。手机阅读时，翻页可用边缘、拖动书角或底栏方向键。
+
+| 课文 | 电子页序 | 直达原页 | 观察与操作 |
+|---|---|---|---|
+| 四时田园杂兴（其三十一） | 8 上半页 | `/#fields` | 调整昼夜、绩麻、模仿耕作、想象瓜苗长大 |
+| 稚子弄冰 | 8 下半页 | `/#ice` | 脱冰、穿丝、敲击与碎落 |
+| 村晚 | 9 | `/#cunwan` | 保留原先的落日、牧童与短笛 |
+| 祖父的园子 | 10–13 | `/#garden` | 追蝶、观察谷穗与狗尾草、扬水、开花 |
+| 月是故乡明 | 14–15 | `/#moon` | 水中月影、数星、对照远方与故乡 |
+| 梅花魂 | 16–18 | `/#plum` | 展卷读诗、欣赏墨梅、风雪中开花、临别赠绢 |
+
+- 三首诗提供全诗朗读、逐句赏析、画卷及背诵。三篇散文提供四段原创导读、观察手记、片段排序和依据辨析。全文在课本原页阅读。手记和研读记录保存在本机浏览器。
+- 电子页序和点击区域见 `unit/catalog.js`。仅为已核对的版本绑定热点。新增场景由 `unit/world.js` 合并静态网格，`unit/scenes.js` 控制独立动作和镜头。每篇的动作参数顺序与 `unit/learning.js` 的四个学习片段一致。`unit/notebook.js` 提供散文的手记和练习。
+- 五段新增声音使用 Kokoro v1.1-zh 普通话合成和 Sound 生成的原创配乐。网页版按需请求共享造景脚本和对应篇目的声音脚本。个人单文件内嵌脚本和音频。原有《村晚》继续单独加载。公开展示构建仍仅展示原有工作室书页，不含个人教材原页。
+- 按上文构建个人网页，在仓库外保留截图。以下测试使用本地 Chromium 桌面和触控模拟，不能代替 iPhone 实机验收。
+
+```sh
+python3 reader/v4/test_unit.py ../private-preview --capture ../unit-proof
+python3 reader/v4/test_poetry.py ../private-preview
+python3 reader/v4/test_web.py ../private-preview --personal
+```

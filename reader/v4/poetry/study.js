@@ -4,35 +4,40 @@ function verseRecord(p){
   try{return JSON.parse(localStorage.getItem(verseStore(p)))||{};}catch{return {};}
 }
 function verseComplete(p){return verseRecord(p).mask===15;}
+const villageLesson={lines:poemLines,steps:poemSteps,cues:reciteCues};
 function showVerses({layer,state,poem,leave,paint,village,time}){
-  const sounds=verseSounds(), saved=verseRecord(poem);
+  const spec=lessonData[poem.id],name=poem.short||poem.title;
+  const {lines:poemLines,steps:poemSteps,cues:reciteCues=[0,4,8.5,13,17.5,22]}=spec||villageLesson;
+  const listenLabel=poem.prose?'重听导读':'朗读全诗';
+  layer.dataset.story=poem.id;
+  const sounds=verseSounds(poem.id), saved=verseRecord(poem);
   const prepared=sounds.prepare();
   const take={film:false,line:-1,progress:0};
   let lastLine=-2,stopAt=0,suspended=false,pausedAt=0;
   const defaults={...state,sunset:null},key=verseStore(poem);
-  const full=i=>poemLines[i]+(i%2?'。':'，');
+  const full=i=>poemLines[i]+(poem.prose?'':i%2?'。':'，');
   const controls=new AbortController();
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:controls.signal});
   let selected=0,mode=0,verseLevel=0,readingNow=false,toastTimer,stroke=null;
   let mask=(saved.mask|0)&15,melody=[],recording=false,lastBeat=0,playing=false;
-  const titles=['逐句赏析','我的画卷','背诵挑战'];
+  const titles=poem.prose?['情境导读','观察手记','阅读挑战']:['逐句赏析','我的画卷','背诵挑战'];
   layer.innerHTML=`
-    <div id="poetryScene" aria-label="拖动夕阳，点水面，或左右拖动观察诗境"></div>
+    <div id="poetryScene" aria-label="轻触场景互动，左右拖动观察"></div>
     <div id="poemBar">
       <button id="backPage" class="paper">${icon('left')}收回书页</button>
       <div id="modes" role="group" aria-label="学习方式">${titles.map(title=>'<button>'+title+'</button>').join('')}</div>
       <button id="poemSound" class="paper" aria-label="朗读和环境音"></button>
     </div>
     <div id="cinema" hidden>
-      <div id="inscription" aria-live="polite"><span id="movieLine"></span><span id="poetMark">雷震</span></div>
+      <div id="inscription" aria-live="polite"><span id="movieLine"></span><span id="poetMark">${poem.author}</span></div>
       <div id="cinemaTools">
         <button id="holdFilm">暂停</button>
-        <div id="chapters" role="group" aria-label="按诗句选镜头"></div>
+        <div id="chapters" role="group" aria-label="选择镜头"></div>
         <button id="skipFilm">自己探索 ›</button>
       </div>
     </div>
     <aside id="verseScroll"  aria-label="${poem.title}">
-      <header class="verseTop"><h2>${poem.title}</h2><span class="seal">宋</span><span>雷震</span>
+      <header class="verseTop"><h2>${name}</h2><span class="seal">${poem.prose?"读":"宋"}</span><span>${poem.author}</span>
       <button id="readAll">朗读全诗</button></header>
       <div id="lessonBody"></div>
     </aside>
@@ -61,7 +66,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     box.className='verseSlider';box.textContent=label;
     const input=document.createElement('input');input.type='range';input.id=field;
     input.min=low;input.max=high;input.value=state[field];input.setAttribute('aria-label',label);
-    input.oninput=()=>{state[field]=+input.value;act();paint();};
+    input.oninput=()=>{village.cancel?.();state[field]=+input.value;act();paint();};
     box.append(input);parent.append(box);return input;
   }
   function soundIcon(){
@@ -78,7 +83,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       paper.inert=false;
       paint();
     }
-    $('readAll').textContent='朗读全诗';
+    $('readAll').textContent=listenLabel;
     body.querySelectorAll('.reading').forEach(b=>b.classList.remove('reading'));
   }
   function playFrom(t){
@@ -111,6 +116,9 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     take.progress=clamp((t-reciteCues[i+1])/(reciteCues[i+2]-reciteCues[i+1]));
     if(take.film){
       take.line=i;
+      if(!spec)updateSun(i);
+    }
+    function updateSun(i){
       if(i<0)state.sunset=35;
       else if(i===0)state.sunset=35+6*smooth(take.progress);
       else if(i===1)state.sunset=reduced.matches?68:41+27*smooth(take.progress*1.26);
@@ -122,10 +130,10 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       body.querySelectorAll('#verses button,.reciteLine').forEach((b,j)=>b.classList.toggle('reading',j===i));
       if(take.film){
         const label=$('movieLine');
-        label.textContent=i<0?poem.title:poemLines[i];
+        label.textContent=i<0?(poem.prose?name+' · 导读':poem.title):poemLines[i];
         if(!reduced.matches)label.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:550,easing:'ease-out'});
         Array.from($('chapters').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
-        if(i===0||i===1)village.ripple({x:i===0?.17:.024,z:.04});
+        if(!spec&&(i===0||i===1))village.ripple({x:i===0?.17:.024,z:.04});
       }
       paint();
     }
@@ -150,8 +158,8 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     if(ok){mask|=1<<i;save();}
     $('answer').textContent=ok?poemSteps[i][4]:'再想一想，能从画面里找到线索吗？';
     if(ok&&mask===15){
-      $('answer').textContent+=' 四句都读懂了！';
-      if(before!==15){tell('获得「村晚」研读印章');sounds.note(4);}
+      $('answer').textContent+=poem.prose?' 四处线索都找到了！':' 四句都读懂了！';
+      if(before!==15){tell('获得「'+name+'」研读印章');sounds.note(4);}
     }
     markLines();
     if($('answer').getBoundingClientRect().bottom>paper.getBoundingClientRect().bottom)
@@ -165,7 +173,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     });
     $('verseProgress').textContent=mask===15?'研读完成':mask.toString(2).replace(/0/g,'').length+' / 4';
     paper.classList.toggle('stamped',mask===15);
-    $('nextVerse').textContent=selected===3?'背诵挑战 ›':'下一句 ›';
+    $('nextVerse').textContent=selected===3?titles[2]+' ›':poem.prose?'下一幕 ›':'下一句 ›';
   }
   function tuneSun(){
     if($('hour'))$('hour').value=state.hour;
@@ -182,6 +190,28 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     $('answer').textContent=mask&(1<<i)?poemSteps[i][4]:'';
     const area=$('hands');
     area.replaceChildren();$('options').replaceChildren();
+    if(spec){
+      const [field,label]=spec.actions[i];
+      village.cancel();
+      if(poem.id==='ice'){
+        Object.assign(state,{lift:i?100:0,tie:i>1?100:0,strike:0,shatter:0});
+      }
+      if(poem.id==='moon')Object.assign(state,{far:i>2?100:0,memory:0});
+      if(poem.id==='plum'&&i>0)Object.assign(state,{letter:100,ink:i>1?100:0,frost:i>2?100:0,gift:0});
+      const input=slider(area,field,label);
+      input.onchange=()=>soundEffect(field);
+      $('sceneTip').textContent='轻点画面 · '+label+'　左右拖动观察';
+    }else villageActivity(area,i);
+    answers.forEach((label,j)=>btn($('options'),label,()=>check(i,j===right)));
+    markLines();take.line=i;paint();
+    if(listen&&!sounds.silent)read([i]);
+  }
+  function soundEffect(field){
+    if(field==='strike')sounds.note(6,1.1);
+    if(field==='shatter'&&state.shatter>45)[6,4,5,2].forEach((n,i)=>sounds.later(()=>sounds.note(n,.11),i*62));
+    if(field==='flight'||field==='rain')sounds.note(2,.16,true);
+  }
+  function villageActivity(area,i){
     if(i===0){
       const observe=()=>{
         $('answer').textContent=state.grass>76&&state.level>80?'草长得密，水涨到池边。读一读两个“满”。':'把水和草都调高，看看池塘边。';
@@ -203,13 +233,10 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       btn(poses,'端坐',()=>posture(false));btn(poses,'横坐',()=>posture(true));posture(true);
     }
     if(i===3)flute(area);
-    answers.forEach((label,j)=>btn($('options'),label,()=>check(i,j===right)));
-    markLines();take.line=i;paint();
-    if(listen&&!sounds.silent)read([i]);
   }
   function study(){
     body.innerHTML=`<div id="verses"></div>
-      <div class="verseTools"><button id="readOne">听这一句</button><span id="verseProgress"></span><button id="nextVerse"></button></div>
+      <div class="verseTools"><button id="readOne">${poem.prose?"听导读":"听这一句"}</button><span id="verseProgress"></span><button id="nextVerse"></button></div>
       <section class="verseDetail"><p id="meaning"></p><div id="hands"></div><strong id="riddle"></strong>
       <div class="choices" id="options"></div><div id="answer" aria-live="polite"></div></section>`;
     poemLines.forEach((_,i)=>btn($('verses'),full(i),()=>select(i,true)));
@@ -253,9 +280,10 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     replay.disabled=!saved.tune?.length;
   }
   function compose(){
-    body.innerHTML='<h3>画一幅自己的村晚</h3><p>自由创作 · 调整山水和牧童的位置，左右拖动改变视角。</p><div id="studioSliders"></div>';
+    if(poem.prose)return observationPage(body,spec,saved,save,row,btn,tell);
+    body.innerHTML='<h3>画一幅自己的'+name+'</h3><p>自由创作 · 调整画面，左右拖动改变视角。</p><div id="studioSliders"></div>';
     const area=$('studioSliders');
-    for(const args of [['hour','落日'],['level','水位'],['grass','青草',15],['ridge','山高',67,114],['wind','风力'],['path','牧童',-43,144]])slider(area,...args);
+    for(const args of spec?.actions||[['hour','落日'],['level','水位'],['grass','青草',15],['ridge','山高',67,114],['wind','风力'],['path','牧童',-43,144]])slider(area,...args);
     const tools=row(body);
     btn(tools,'重置',()=>{Object.assign(state,defaults);compose();paint();});
     btn(tools,'收藏诗境',()=>{
@@ -290,21 +318,21 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     g.strokeStyle='#94754e';g.lineWidth=2;g.strokeRect(27,27,1506,996);
     g.textAlign='center';g.fillStyle='#173e39';
     function column(text,x,y,size){g.font='600 '+size+'px '+serif;Array.from(text).forEach((v,i)=>g.fillText(v,x,y+i*size*1.29));}
-    column('村晚',368,164,74);column('宋雷震',361,382,32);
+    column(name,368,124,Math.min(74,194/name.length));column('宋'+poem.author,361,389,28);
     poemLines.forEach((l,i)=>column(l,278-i*63,196,43));
     g.fillStyle='#ad452b';g.fillRect(330,532,62,98);g.fillStyle='#fff6df';column('拾光',361,571,32);
     c.toBlob(blob=>{
       if(!blob){tell('无法生成画卷');return;}
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='我的村晚.png';a.click();
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='我的'+name+'.png';a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     });
   }
-  const hints=['草满 · 水满','山衔 · 寒漪','归去 · 横牛背','短笛 · 信口吹'];
+  const hints=spec?.hints||['草满 · 水满','山衔 · 寒漪','归去 · 横牛背','短笛 · 信口吹'];
   function recite(level){
     stop();verseLevel=level;paper.scrollTop=0;
     const stages=['跟读全诗','补回诗字','排好诗句','看景背诗','独立背诵'];
-    const gaps=[['满','慢'],['衔','落'],['迎','横'],['信','随']];
-    const correct=[0,0,1,0],indices=[1,1,4,4];
+    const gaps=spec?.gaps||[['满','慢'],['衔','落'],['迎','横'],['信','随']];
+    const correct=spec?.correct||[0,0,1,0],indices=spec?.indices||[1,1,4,4];
     body.innerHTML='<h3>第 '+(level+1)+' 关　'+stages[level]+'</h3>';
     const track=row(body,'gateTrack');
     stages.forEach((text,i)=>{
@@ -319,7 +347,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     if(level===0){
       poemLines.forEach((_,i)=>{const line=row(task,'reciteLine');line.textContent=full(i);});
       btn(tools,'跟读一次',()=>read([0,1,2,3]),'echo');
-      result.textContent='跟着高亮的诗句，读出村庄的宁静与牧童的自在。';
+      result.textContent=spec?.echo||'跟着高亮的诗句，读出村庄的宁静与牧童的自在。';
     }else if(level===1){
       next.disabled=true;
       let i=0;
@@ -341,15 +369,15 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
       let order=0;
       row(task,'').textContent='按诗的顺序，依次点选四幅景象。';
       [2,0,3,1].forEach(i=>{
-        const b=btn(task,['青草满池','远山含日','牛背归童','短笛随心'][i],()=>{
+        const b=btn(task,(spec?.order||['青草满池','远山含日','牛背归童','短笛随心'])[i],()=>{
           if(i!==order){result.textContent='再想想，诗人接着写了什么？';return;}
           order++;b.textContent=order+'　'+full(i);b.disabled=true;
-          result.textContent=order===4?'从池塘、青山，读到了牧童和笛声。':'排好 '+order+' / 4 句';
+          result.textContent=order===4?'四幅景象都排好了！':'排好 '+order+' / 4 句';
           if(order===4)next.disabled=false;
         });
       });
     }else{
-      task.textContent=level===3?'屏幕会收起诗句。看着诗境，从池塘开始背一背。':'诗和画都会暂时隐去。背完后再展开原诗，自己对照。';
+      task.textContent=level===3?'屏幕会收起诗句。看着诗境，从头背一背。':'诗和画都会暂时隐去。背完后再展开原诗，自己对照。';
       const attempt=btn(tools,'开始背诵',()=>{
         stop();
         layer.classList.add('wordless');
@@ -385,13 +413,14 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     stop();recording=false;mode=i;take.line=-1;paint();
     layer.dataset.mode=i;
     $('sceneTip').hidden=i===2;
-    $('sceneTip').textContent=i===1?'左右拖动看山水　·　点击池塘看水波':'点水面泛起涟漪　·　拖动落日';
+    $('sceneTip').textContent=spec?'左右拖动观察细节':i===1?'左右拖动看山水　·　点击池塘看水波':'点水面泛起涟漪　·　拖动落日';
     $('readAll').hidden=i===1;
     Array.from(bar.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
-    if(i===0)study();else if(i===1)compose();else recite(verseLevel);
+    if(i===0)study();else if(i===1)compose();else if(poem.prose)readingChallenge(body,spec,saved,save,row,btn);else recite(verseLevel);
     paper.scrollTop=0;
   }
   function hit(e){
+    if(spec)return 'unit';
     ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},eye);
     const pos=village.sunWorld().clone().project(eye);
     const size=Math.min(innerWidth*.102,innerHeight*.084);
@@ -424,6 +453,13 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     }
   });
   on(scene,'pointerup',e=>{
+    if(stroke?.which==='unit'&&mode===0&&Math.hypot(stroke.x-e.clientX,stroke.y-e.clientY)<8){
+      const [field]=spec.actions[selected];
+      const input=$(field);
+      const old=state[field];
+      input.value=old>50?0:100;input.oninput();input.onchange();take.line=selected;
+      village.toggle(selected,old,state[field],time());
+    }
     if(stroke?.which==='calf'&&Math.abs(stroke.x-e.clientX)<7&&mode===0){
       if(selected===3){sounds.note(Math.floor(Math.random()*5));}
       else select(3);

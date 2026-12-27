@@ -2,20 +2,20 @@
 // or network endpoint is needed to play, store and replay a short melody.
 const reciteCues=[0,3.24,7.56,11.92,16.20,21.35];
 let verseBuffer=null;
-function verseSounds(){
+function verseSounds(id='cunwan'){
   let score=null,source=null,started=0,offset=0,until=0,wallTime=0;
   // Use the audio clock for pictures, even if a phone drops a render frame.
   async function prepare(){
-    if(verseBuffer){score=verseBuffer;return;}
+    if(verseBuffer?.id===id){score=verseBuffer.score;return;}
     try{
       if(!audio){
         const Context=window.AudioContext||window.webkitAudioContext;
         if(!Context)return;
         audio=new Context();
       }
-      const raw=atob(window.cunwanScore),bytes=new Uint8Array(raw.length);
+      const raw=atob(id==='cunwan'?window.cunwanScore:window.bookClips[id]),bytes=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-      score=verseBuffer=await audio.decodeAudioData(bytes.buffer);
+      score=await audio.decodeAudioData(bytes.buffer);verseBuffer={id,score};
     }catch{score=null;}
   }
   function cue(from,to){
@@ -88,6 +88,7 @@ function verseSounds(){
     for(let i=0;i<data.length;i++){v=v*.975+.025*(Math.random()*2-1);data[i]=v*.21;}
     wind=audio.createBufferSource();wind.buffer=buf;wind.loop=true;
     wind.connect(master);wind.start();
+    if(id!=='garden'&&id!=='cunwan'&&id!=='fields')return;
     timer=setInterval(()=>{
       if(document.hidden||source||silenced)return;
       note(1,.19,true);later(()=>note(4,.11,true),220);

@@ -1,0 +1,125 @@
+"""First four Chinese lessons on the verified personal edition."""
+import argparse
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+import shutil
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+from test_web import QuietHandler, check_package
+
+
+def lesson(browser, url, mobile, capture):
+    tag = 'phone' if mobile else 'desktop'
+    w, h = (390, 844) if mobile else (1280, 800)
+    t = browser.new_page(viewport={'width': w, 'height': h}, has_touch=mobile,
+                         is_mobile=mobile, reduced_motion='reduce')
+    errors, fetches = [], []
+    t.on('pageerror', lambda err: errors.append(str(err)))
+    t.on('console', lambda msg: errors.append(msg.text[:200]) if msg.type == 'error' else None)
+    t.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
+    t.on('request', lambda r: fetches.append(r.url))
+    # Observe real playback calls without replacing the browser audio clock.
+    t.add_init_script("""window.takes=[];
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args) {
+        if(this.buffer?.duration>20)window.takes.push([this.context.state,...args]);
+        return start.apply(this,args);
+      };""")
+    t.set_default_timeout(35000)
+    loc = t.locator
+
+    def press(selector, n=0):
+        button = loc(selector).nth(n)
+        if mobile:
+            button.tap()
+        else:
+            button.click()
+
+    def shot(name):
+        if capture:
+            t.screenshot(path=capture/f'{tag}-{name}.png')
+
+    t.goto(url+'#unit')
+    t.wait_for_selector('#unitList')
+    shot('menu')
+    expect(loc('#unitList button')).to_have_count(6)
+    assert not any('/unit-' in src for src in fetches)
+    for j,key in enumerate(['fields','ice','cunwan','garden','moon','plum']):
+        if j:
+            press('#unitMenu')
+        press('#unitList button[data-story="'+key+'"]')
+        expect(loc('#activity')).to_be_visible()
+        t.wait_for_function('!document.querySelector("dialog[open]")')
+        if j in (0,3): shot('paper'+str(j))
+        press('#activity')
+        t.wait_for_selector('#poemLayer.verseReady')
+        assert not errors, errors
+        expect(loc('#poemLayer')).to_have_attribute('data-story',key)
+        expect(loc('#cinema')).to_be_visible()
+        assert t.evaluate("takes.at(-1)[0]==='running'")
+        if key!='cunwan':
+            assert t.evaluate("takes.at(-1)[3]===22")
+            press('#chapters button',2)
+            press('#holdFilm')
+            t.wait_for_timeout(250)
+            shot(key+'-film')
+            expect(loc('#holdFilm')).to_have_text('继续')
+        press('#skipFilm')
+        t.wait_for_timeout(240)
+        shot(key)
+        if key!='cunwan':
+            for i in range(4):
+                press('#verses button',i)
+                expect(loc('#hands input')).to_have_count(1)
+                loc('#hands input').fill('100')
+                for k in range(2):
+                    press('#options button',k)
+                    if 'solved' in loc('#verses button').nth(i).get_attribute('class'):
+                        break
+            expect(loc('#verseProgress')).to_have_text('研读完成')
+            press('#modes button',1)
+            if j>2:
+                loc('#observation').fill('我记住了这个细节')
+                press('#saveNote')
+            else:
+                press('#saveWork')
+                press('#loadWork')
+            press('#modes button',2)
+            if j>2:
+                for i in [1,2,0]:press('.unitCards button',i)
+                press('.unitCards button',[1,2,0][j-3])
+                expect(loc('.taskResult')).to_contain_text('读懂了')
+                press('#modes button',1)
+                expect(loc('#observation')).to_have_value('我记住了这个细节')
+            else:
+                press('.gateTrack button',1)
+                for i in [[0,1,0,1],[1,1,0,0]][j]:press('.verseTask button',i)
+                expect(loc('#nextGate')).to_be_enabled()
+        press('#backPage')
+        expect(loc('#windowView')).to_have_count(0)
+        expect(loc('#number')).to_contain_text(str([8,8,9,10,14,16][j]))
+        assert not errors, errors
+        print(tag,key,'OK', flush=True)
+    assert sum(src.endswith('/unit-world.js') for src in fetches)==1
+    assert sum('/unit-' in src for src in fetches)==6
+    assert all(src.startswith(url) for src in fetches)
+    t.close()
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('folder', type=Path)
+    cli.add_argument('--capture', type=Path)
+    args = cli.parse_args()
+    check_package(args.folder, personal=True)
+    if args.capture:
+        args.capture.mkdir(parents=True, exist_ok=True)
+    handler = partial(QuietHandler, directory=str(args.folder))
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=shutil.which('chromium'),
+                                     args=['--enable-unsafe-swiftshader'])
+        for mobile in (False, True):
+            lesson(browser, f'http://127.0.0.1:{server.server_port}/', mobile, args.capture)
+        browser.close()

@@ -2,10 +2,10 @@
 // borrowed from the reader; no copy of the desk or additional WebGL context.
 let activePoem=null;
 function openPoem(){
-  if(!renderer){openFlatPoem();return;}
   if(busy||activePoem)return;
   const poem=poemFor(book,pages);
   if(!poem)return;
+  if(!renderer){if(poem.id==='cunwan')openFlatPoem();else message('立体导读需要开启 WebGL，仍可阅读原文。');return;}
   effect('slide');
   beginPoetry(poem);
 }
@@ -13,6 +13,8 @@ async function beginPoetry(poem){
   const layer=$('poemLayer');
   busy=true;
   const state={sunset:35,hour:68,wind:45,level:95,grass:92,side:true,ridge:100,path:0,turn:0};
+  const lesson=lessonData[poem.id];
+  lesson?.actions.forEach(([field],i)=>state[field]=lesson.initial?.[i]||0);
   let village,ui,director,frameId=0,opening=0,closed=false,animating=true;
   const start=performance.now(),mark=focus;
   const small=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<=540;
@@ -36,14 +38,19 @@ async function beginPoetry(poem){
       width:portrait?Math.min(.545*w/h,.315):Math.min(.409*w/h,.636),
       x:portrait?.50:.633, y:portrait?.437:.696,
       offset:singlePage?.5:.257};
+    if(lesson){
+      if(!singlePage)shot.offset=onLeaf(poem,pages[0])?-.17:.17;
+      shot.width*=portrait?.94:.88;
+      shot.x=portrait?.5:.643;
+    }
     const {pivot}=windowView.frame(opening,0,.35,shot);
     const slope=smooth((opening-.025)/.94);
     village.root.position.copy(pivot);
     village.root.position.y+=.006;
-    village.root.position.x+=(1-slope)*(singlePage?.13:.37);
-    village.root.position.z+=(1-slope)*.46;
+    village.root.position.x+=(1-slope)*(lesson?(singlePage?0:shot.offset*1.72):singlePage?.13:.37);
+    village.root.position.z+=(1-slope)*(poem.id==='fields'?-.3:.46);
     village.root.rotation.y=state.turn*slope;
-    village.update(time(),slope);
+    village.update(time(),slope,take);
     if(village.root.userData.hidden)village.root.visible=false;
     if(departing){
       const blend=smooth((opening-.58)/.42);
@@ -104,13 +111,16 @@ async function beginPoetry(poem){
   activePoem={leave,resize(){windowView.invalidate();resolution();paint();}};
   const waiting=setTimeout(()=>activity.textContent='展卷中…',280);
   try{
-    await Promise.all([windowView.preparePoem(),window.createVillage?null:new Promise((resolve,reject)=>{
+    const load=src=>new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.onload=resolve;script.onerror=reject;script.src='cunwan.js';document.head.append(script);
-    })]);
+      script.onload=resolve;script.onerror=reject;script.src=src;document.head.append(script);
+    });
+    const parts=lesson?[window.createPaperWorld||load('unit-world.js'),
+      window.bookClips?.[poem.id]||load('unit-'+poem.id+'.js')]:[window.createVillage||load('cunwan.js')];
+    await Promise.all([windowView.preparePoem(),...parts]);
     if(closed)return;
     resolution();
-    village=window.createVillage(THREE,state,reduced.matches,small);
+    village=lesson?window.createPaperWorld(THREE,state,reduced.matches,small,poem.id):window.createVillage(THREE,state,reduced.matches,small);
     director=poetryCamera(village,state);
     stage.add(village.root);
     document.body.classList.add('inVerse');

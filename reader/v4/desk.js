@@ -156,6 +156,7 @@ function gap(n,dir) {
   $('skip').onclick=()=>{panel.close();jump(next);};
   $('stay').onclick=()=>panel.close();
 }
+$('unitMenu').onclick=openUnit;
 $('prev').onclick=()=>turn(-1);
 $('next').onclick=()=>turn(1);
 $('return').onclick=putBack;
@@ -192,7 +193,7 @@ $('number').onclick=()=>{
   content.querySelector('form').onsubmit=e=>{e.preventDefault();panel.close();jump(input.valueAsNumber);};
 };
 $('help').onclick=()=>{
-  openPanel('魔法藏书阁 · V4.2.1',
+  openPanel('魔法藏书阁 · V4.2.3',
   '<div class="quality">画质 <select id="quality" aria-label="画质"><option value="high">高清</option><option value="standard">标准</option><option value="fluid">流畅</option></select></div>'+
   '<p>点书堆取书，等书落稳后点封面打开。从「我的书签」取书可继续上次阅读。</p>'+
   '<p>轻点左右书页或拖动书角翻页。点底部页码可以跳转。放大后可拖动原页。</p>'+
@@ -309,14 +310,16 @@ size();
 busy=true;
 localBooks.restore().then(()=>Promise.all(books.map(b=>prepare(b,[1])))).then(()=>{
   $('status').hidden=true;
-  const entry=poems.find(p=>'#'+p.id===location.hash);
+  const lead=location.hash==='#unit';
+  const entry=lead?unitChapters[0]:unitChapters.find(p=>'#'+p.id===location.hash);
   if(entry){
     const original=books.find(b=>b.key===entry.subject);
+    unitChoice=entry.id;
     const n=original.sample?entry.studio:entry.page;
     if(poemFor(original,[n])){
       book=original;
       document.body.classList.add('focused');
-      return prepare(book,spread(book,n)).then(()=>finish(n));
+      return prepare(book,spread(book,n)).then(()=>{finish(n);if(lead)openUnit();});
     }
   }
   if(location.hash==='#microscope'){

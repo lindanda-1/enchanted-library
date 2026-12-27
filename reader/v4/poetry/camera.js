@@ -6,6 +6,7 @@ function poetryCamera(village,state){
   let current=still.slice(),from=current,changed=0,lastKey='';
   let heroX=0;
   function view(i,t,film,portrait){
+    if(village.shot)return village.shot(i,t,film,portrait);
     // target x/y/z, elevation, azimuth, optical push and centred composition.
     const k=film?1:0;
     if(!film&&i===1)return [0,0,0,.35,0,1,0,0]; // all solar positions are reachable
@@ -22,13 +23,13 @@ function poetryCamera(village,state){
     const id=take.line;
     const key=(film?'film':'page')+id;
     const phase=film?take.progress:.48;
-    heroX=village.animal.position.x;
+    heroX=village.animal?.position.x||0;
     if(key!==lastKey){
       from=current.slice();changed=now;
       lastKey=key;
     }
     const to=id===-1&&!film?still.slice():view(id,phase,film,portrait);
-    to[7]=id===-1||id===1?0:1;
+    to[7]=id===-1||(!village.shot&&id===1)?0:1;
     const elapsed=now-changed;
     const blend=reduced.matches?1:smooth(elapsed/(film?1070:820));
     current=to.map((v,j)=>mix(from[j],v,blend));
