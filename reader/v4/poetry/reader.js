@@ -77,8 +77,9 @@ async function beginPoetry(poem){
       for(const i of [8,9])proj[i]=mix(proj[i],departing.projectionMatrix.elements[i],blend);
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();eye.updateMatrixWorld();
       windowView.invalidate();
-    }else if(village.frame)village.frame(eye,pivot,shot,portrait,take,now,opening);
+    }else if(village.frame&&(!village.winter||village.winter.enabled))village.frame(eye,pivot,shot,portrait,take,now,opening);
     else if(!village.moon?.enabled)director.frame(pivot,shot,portrait,take,now,opening);
+    village.winter?.capture(renderer,stage);
     if(!village.eyes?.render(renderer,stage,eye,take,now,opening,departing))renderer.render(stage,eye);
     dirty=false;
   }
@@ -91,7 +92,7 @@ async function beginPoetry(poem){
       if(!ui.suspended&&pausedSince){pausedDuration+=now-pausedSince;pausedSince=0;}
       const dt=now-last;
       // One draw at most per display frame even during continuous dragging.
-      const running=!ui.suspended&&!reduced.matches;
+      const running=!ui.suspended&&(village.winter?.enabled?village.winter.animate:!reduced.matches);
       if(dirty||(running&&dt>=1000/60-1)){
         if(small&&running&&last&&penalty===1&&quality==='standard'){
           lateFrames=dt>44?lateFrames+1:Math.max(0,lateFrames-1);
@@ -127,7 +128,7 @@ async function beginPoetry(poem){
     destroy();
   }
   activePoem={leave,resize(){windowView.invalidate();resolution();paint();}};
-  const waiting=setTimeout(()=>activity.textContent='展卷中…',280);
+  const waiting=poem.id==='ice'?0:setTimeout(()=>activity.textContent='展卷中…',280);
   try{
     const load=src=>new Promise((resolve,reject)=>{
       const script=document.createElement('script');
@@ -140,6 +141,8 @@ async function beginPoetry(poem){
     resolution();
     village=poem.id==='garden'?await window.createGarden(THREE,state,reduced.matches,small):lesson?window.createPaperWorld(THREE,state,reduced.matches,small,poem.id):window.createVillage(THREE,state,reduced.matches,small);
     if(poem.id==='moon')village=await window.makeMoon(THREE,village,reduced.matches,small);
+    if(poem.id==='ice')village=await window.makeWinter(THREE,village,{
+      image:windowView.image,nx:NX,one:pages.length===1,leaf:leaves[pages.length===1?1:0],mobile:small,reduced:reduced.matches});
     director=poetryCamera(village,state);
     stage.add(village.root);
     document.body.classList.add('inVerse');

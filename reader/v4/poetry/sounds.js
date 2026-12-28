@@ -111,5 +111,5 @@ function verseSounds(id='cunwan'){
     }
   }
   return {ambient,note,prepare,cue,position,stop,shutdown,later,get silent(){return silenced;},
-    toggle(){silenced=!silenced;if(silenced)shutdown();else ambient();}};
+    toggle(outdoor=true){silenced=!silenced;if(silenced)shutdown();else if(outdoor)ambient();}};
 }

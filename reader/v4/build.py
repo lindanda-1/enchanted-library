@@ -148,6 +148,15 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     extras['unit-moon.js'] += ("(()=>{'use strict';"+lib+'\nwindow.makeMoon=(...a)=>moonTheatre(...a,'+
         json.dumps(images,separators=(',',':'))+',"'+encode((moon/'ending.mp3').read_bytes())+
         '");window.moonUI=moonUI;})();').encode()
+    winter = HERE/'unit/ice'
+    fileset = {k.stem: 'data:image/webp;base64,'+encode(k.read_bytes()) for k in sorted(winter.glob('*.webp'))}
+    fileset.update({k.stem: encode(k.read_bytes()) for k in sorted(winter.glob('*.mp3'))})
+    film = read(HERE/'poetry/cut/motion.js')+'\n'+'\n'.join(read(k) for k in sorted(winter.glob('*.js')))
+    extras['unit-ice.js'] += ("(()=>{'use strict';"+film+'\nconst media='+json.dumps(fileset)+
+        ';window.makeWinter=async(T,old,options)=>{const props={...media};'+
+        'await Promise.all(Object.entries(media).filter(([,v])=>v.startsWith("data:image")).map(async([k,v])=>{'+
+        'const i=new Image();i.src=v;await i.decode();props[k]=new T.Texture(i);props[k].needsUpdate=true;}));'+
+        'return winterBook(T,old,options,'+read(winter/'puppet.json')+',props);};})();').encode()
     script = '\n'.join([
         "'use strict'; (() => {",
         'const books = ' + json.dumps(books, ensure_ascii=False) + ';',
@@ -165,7 +174,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
             .replace('/* THREE */', read(ROOT / 'vendor/three.min.js'))
             .replace('/* LICENSE */', '/*' + read(ROOT / 'vendor/THREE-LICENSE.txt') + '*/')
             .replace('/* APP */', script))
-    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css')+'\n'+read(garden/'walk.css')+'\n'+read(moon/'night.css'))
+    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css')+'\n'+read(garden/'walk.css')+'\n'+read(moon/'night.css')+'\n'+read(winter/'winter.css'))
     start, end = html.split('<!-- PAGES -->')
     output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if web:

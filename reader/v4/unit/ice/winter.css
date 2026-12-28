@@ -1,0 +1,92 @@
+.snowFilm :is(#verseScroll,#modes,#sceneTip,#reveal,#verseHint){display:none!important}
+#winter{
+  position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;
+  --night:#143246;--warm:#ffdf99;--glaze:#132d40e8;--pearl:#fffaf0;
+  color:var(--pearl);font:500 15px/1.55 system-ui,sans-serif;
+}
+#winter [hidden]{display:none!important}
+#winter :is(button,input,nav,aside){pointer-events:auto}
+#winter button{border-radius:28px;padding:0 15px;font-weight:600;white-space:nowrap;min-height:41px}
+#winter button:hover{background-color:#f6d7a8;color:#163447}
+#winter button:focus-visible{outline:3px solid #ffb147}
+#winter :is(#iceLearn,#iceMenu,#iceCall,#iceSheet,#iceCaption button){
+  background:var(--glaze);box-shadow:0 6px 32px #10263d38,inset 0 0 0 1px #ffffff43;
+  backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)
+}
+#winter #iceLearn,#iceMenu{
+  position:absolute;left:50%;translate:-50% 0;top:max(18px,env(safe-area-inset-top));z-index:5
+}
+#winter #iceLearn{font:600 17px/1.2 "Songti SC",serif;letter-spacing:2px;min-height:44px;gap:11px;color:var(--pearl)}
+#iceLearn svg:first-child{color:var(--warm)}
+#iceLearn[aria-expanded=true] svg:last-child{rotate:180deg}
+#winter #iceMenu{top:calc(max(18px,env(safe-area-inset-top)) + 50px);padding:7px;display:grid;grid-template-columns:repeat(2,1fr);border-radius:20px;max-height:calc(100% - 86px);overflow:auto}
+#iceMenu button:first-child{background:#ffffff21;color:var(--warm)}
+#icePoem{position:absolute;right:8%;top:19%;writing-mode:vertical-rl;color:#edffff;letter-spacing:.14em;font:600 clamp(20px,3.7vh,45px)/1.7 'Songti SC',serif;text-shadow:0 1px 2px #103762,0 0 7px #122845,0 0 2px #2161ad}
+#icePoem span{display:block}
+#iceFooter{position:absolute;bottom:0;width:100%;display:flex;align-items:center;flex-direction:column;padding:0 4% max(8px,env(safe-area-inset-bottom))}
+#iceFooter:before{content:"";position:absolute;inset:-8px 0 0;background:linear-gradient(transparent 0%,#091e33ce);z-index:-1}
+#iceFooter:has(#iceRail[hidden]):before{display:none}
+#iceRail{display:flex;align-items:center;gap:15px;width:100%;max-width:1050px;text-shadow:0 1px 4px #0e253b}
+#iceTime{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+#winter #icePlay{padding:0;width:42px;background:#132c3b85}
+#iceStrip{position:relative;flex:1;height:40px;display:flex;align-items:center}
+#iceStrip i{position:absolute;width:2px;height:9px;background:#fffcdb;opacity:.96}
+#winter #iceSeek{margin:0;padding:0;width:100%;height:40px;touch-action:none;appearance:none;cursor:pointer;background:linear-gradient(to right,#ffd08e var(--percent),#ffffff80 var(--percent)) center/100% 4px no-repeat}
+#iceSeek::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 6px #02233477}
+#iceHead{font-weight:600;letter-spacing:.12em;white-space:nowrap}
+#iceCaption{align-self:flex-start;margin:0 0 10px 2%}
+#winter #iceCaption button{display:grid;text-align:left;gap:2px;padding:12px 22px;border-radius:16px;white-space:normal}
+#iceCaption b,#iceSheet b{font:600 21px/1.5 "Songti SC",serif;letter-spacing:.09em}
+#winter small{font-size:14px;font-weight:400}
+#iceCaption small{color:#d3ecf8}
+#iceCall{margin-bottom:12px;padding:7px 9px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;border-radius:24px}
+#iceCall strong,#iceCall label{padding:0 9px;font-weight:500}
+#iceCall label{display:flex;align-items:center;gap:8px}
+#iceForce{accent-color:var(--warm);width:112px;height:26px;padding:0}
+#iceCall output{width:3.2em;font-variant-numeric:tabular-nums}
+#iceCall button:last-child,#iceSheet button:not(header button):first-of-type{background:var(--warm);color:var(--night)}
+#iceTarget,#iceArrow{background:transparent;position:absolute;left:-18px;top:-18px;width:36px;height:36px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 8px #1430478f,0 0 0 8px #8ee3ff6b}
+#iceArrow{border-color:#ffcd69;box-shadow:0 0 3px #8a4c0f,0 0 0 8px #ffc25a61}
+#winter #iceSheet{position:absolute;right:4%;bottom:max(5%,env(safe-area-inset-bottom));width:min(340px,94%);max-height:75%;overflow:auto;padding:10px 18px 16px;border-radius:18px;line-height:1.7;overscroll-behavior:contain}
+#iceSheet header{display:flex;align-items:center;justify-content:space-between;color:var(--warm);margin-bottom:3px;font-size:14px}
+#iceSheet b,#iceSheet p span{display:block}
+#iceSheet p{margin:.5em 0}
+#iceSheet mark,#iceSheet .lit{color:var(--warm);background:none;border-bottom:2px solid}
+#iceSheet details{margin:10px auto}
+#iceSheet summary{cursor:pointer;color:var(--warm)}
+#iceSheet dl{margin:8px 0 16px}
+#iceSheet dt{font-weight:bold;color:var(--warm)}
+#iceSheet dd{margin:0 0 6px}
+#iceSheet p span{font:600 20px/1.8 "Songti SC",serif;width:max-content}
+#winter #iceSheet button{padding:0 12px;background-color:#fff2;margin:2px}
+#iceSheet header button{min-width:38px}
+@media(max-width:760px),(max-height:535px){
+ #winter #iceLearn{top:max(10px,env(safe-area-inset-top));font-size:15px;letter-spacing:1px;gap:5px;padding:0 10px}
+ #winter #iceMenu{top:calc(max(10px,env(safe-area-inset-top)) + 49px)}
+ #iceRail{gap:9px;font-size:13px}
+ #iceTime{font-size:11px}
+ #icePoem{right:4%;font-size:19px}
+ #iceCaption{margin:0 0 5px 0}
+ #iceCaption b{font-size:18px}
+ #winter #iceCaption button{padding:7px 14px;gap:0}
+ #winter small{font-size:13px}
+ #iceCall{margin-bottom:4px;font-size:14px}
+ #iceHead{letter-spacing:0}
+ #winter #iceSheet{right:3%;bottom:max(2%,env(safe-area-inset-bottom));max-height:64%}
+}
+@media(orientation:portrait){
+ #icePoem{top:12%;font-size:clamp(17px,2.6vh,24px)}
+ #winter #iceSheet{left:50%;translate:-50% 0;max-height:39%}
+ #iceCaption{align-self:center}
+}
+@media(max-height:458px){
+ #winter #iceSheet{max-height:72%;width:36%;padding:6px 12px;font-size:13px}
+ #winter #iceCaption button{max-width:38vw;font-size:13px}
+ #iceCall{padding:3px}
+ #iceFooter{padding-bottom:1px}
+ #iceCaption b{font-size:16px}
+}
+@media(max-width:360px){
+ #winter #iceLearn{left:55%}
+ #iceHead{display:none}
+}

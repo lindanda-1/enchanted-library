@@ -148,5 +148,5 @@ const windowView=(()=>{
     anchor.z=mix(.217,.025,smooth((t-.18)/.6));
     return {camera:eye,anchor,angle,pivot};
   }
-  return {prepare:prepareWindow,preparePoem,frame,reset,invalidate(){lastView='';}};
+  return {image:pane,prepare:prepareWindow,preparePoem,frame,reset,invalidate(){lastView='';}};
 })();

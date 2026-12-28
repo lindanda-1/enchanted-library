@@ -235,3 +235,22 @@ python3 -B reader/v4/test_moon.py "$PRIVATE_BUILD" --capture "$PRIVATE_SHOTS"
 python3 -B reader/v4/test_web.py "$PRIVATE_BUILD" --personal
 python3 -B reader/v4/test_poetry.py "$PRIVATE_BUILD"
 ```
+
+## V4.2.9 · 稚子弄冰 · 书页里的冬天
+
+五年级下册语文印刷第 2 页，电子第 8 张。带本页的个人版本可以从 `#ice` 进入。点书页上的《稚子弄冰》，先看冰晶落在“冰”字上。动画时间线长 105 秒，停下来动手或精读时另计时间。减少动态效果模式需要主动播放。
+
+- 在第 43 秒按住冰面向上提。第 54 秒把金色线头拖进冰片上方的小孔。第 58.5 秒拖动铜钲并用加减号或滚轮近看。第 65 秒调节力度，连敲三次。每个手势都有同屏按钮。片尾轻点书页冰晶重播。
+- 点顶部课名可以切换赏诗动画、古诗朗读、字词注释、逐句精讲、互动体验、背诵训练和原有读写手记。点剧情中的小注也能暂停、放大当前镜头。背诵只给四幅图，主动对照才显示当句。互动完成标记和原有学习记录都留在浏览器。
+- 朗读沿用整首 22 秒录音。四段额外讲解由 Kokoro v1.1 普通话合成，配乐由 Sound 原创生成，环境风声和冰声由 Web Audio 现场合成。钲为教学示意。发光声波、冬季书桌和小人的表情属于艺术想象。可比较两处“穿”的动作和声音，再找“忽”前后听觉怎样变化。
+- `unit/ice/puppet.py` 在 Blender 中雕出可复用的黏土部件，导出离散表情、抖动与挥手通道。实际抓取、转身、步态和接触位置由 `winter.js` 随书页和操作驱动。`shots.js` 负责连续运镜。`room.js` 和 `court.js` 处理窗景、飘雪、文具与庭院的折立。`frost.js`、`magic.js` 处理霜纹、冰片、彩丝、铜钲和声波。使用分时更新的立方体环境贴图估计反射和折射，60 块冰片沿预设路径散落。接触阴影由局部投影近似。手指没有逐根绑定。
+- 常规构建直接打包已有模型、纹理和声音。只有需要重新生成素材时才运行下面的命令。先按 `docs/SKILLS.md` 检出项目固定的 AI-Skills-Lab，准备 Blender 4.3、Python、NumPy 和 Pillow。在仓库根目录设定绝对路径 `LAB` 和仓库外空目录 `PROOF`。雕塑脚本会把试拍图写入工作目录。美术源文件的重建请在独立开发分支中进行。
+
+```sh
+ICE="$PWD/reader/v4/unit/ice"
+(cd "$PROOF" && blender -b -t 2 -P "$LAB/tools/clay_cpu.py" -- "$ICE/puppet.py" "$ICE/puppet.json")
+PYTHONPATH="$LAB/.agents/skills/claude-drawing/lib" python3 -B "$ICE/rime.py"
+python3 -B reader/v4/test_ice.py "$PRIVATE_BUILD" --long --capture "$PRIVATE_SHOTS"
+```
+
+浏览器测试从核版个人网页启动，使用真实输入事件。默认走互动菜单，`--long` 从桌面第一个镜头连续播放到冰晶重播。手机尺寸使用触屏模拟。和其他课一样，含教材页面的网页和截图只用于个人验收。

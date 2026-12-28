@@ -130,6 +130,12 @@ def lesson(browser, url, mobile, capture):
             press('#modes button',3)
             press('#goStudy')
             press('#readAll')
+        if key=='ice':
+            expect(loc('#winter')).to_be_visible()
+            press('#iceLearn')
+            press('[data-study="6"]')
+            press('#goStudy')
+            press('#readAll')
         expect(loc('#cinema')).to_be_visible()
         assert t.evaluate("takes.at(-1)[0]==='running'")
         if key!='cunwan':
