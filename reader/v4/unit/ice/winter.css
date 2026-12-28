@@ -44,11 +44,11 @@
 #iceCall label{display:flex;align-items:center;gap:8px}
 #iceForce{accent-color:var(--warm);width:112px;height:26px;padding:0}
 #iceCall output{width:3.2em;font-variant-numeric:tabular-nums}
-#iceCall button:last-child,#iceSheet button:not(header button):first-of-type{background:var(--warm);color:var(--night)}
+#iceCall button:last-child,#winter #iceSheet button:not(header button):first-of-type{background:var(--warm);color:var(--night)}
 #iceTarget,#iceArrow{background:transparent;position:absolute;left:-18px;top:-18px;width:36px;height:36px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 8px #1430478f,0 0 0 8px #8ee3ff6b}
 #iceArrow{border-color:#ffcd69;box-shadow:0 0 3px #8a4c0f,0 0 0 8px #ffc25a61}
 #winter #iceSheet{position:absolute;right:4%;bottom:max(5%,env(safe-area-inset-bottom));width:min(340px,94%);max-height:75%;overflow:auto;padding:10px 18px 16px;border-radius:18px;line-height:1.7;overscroll-behavior:contain}
-#iceSheet header{display:flex;align-items:center;justify-content:space-between;color:var(--warm);margin-bottom:3px;font-size:14px}
+#iceSheet header{position:static;display:flex;align-items:center;justify-content:space-between;color:var(--warm);margin-bottom:3px;font-size:14px}
 #iceSheet b,#iceSheet p span{display:block}
 #iceSheet p{margin:.5em 0}
 #iceSheet mark,#iceSheet .lit{color:var(--warm);background:none;border-bottom:2px solid}
@@ -90,3 +90,12 @@
  #winter #iceLearn{left:55%}
  #iceHead{display:none}
 }
+
+#winter #iceSheet:has(#iceMix){max-height:calc(100% - 86px);bottom:max(2.8%,env(safe-area-inset-bottom));width:min(350px,94%)}
+#iceMix .iceTrack{display:grid;grid-template-columns:2.15em minmax(56px,1fr) 3.2em auto;gap:8px;align-items:center;margin:6px 0}
+#iceMix input{width:100%;margin:0;min-width:0;height:40px;accent-color:var(--warm);touch-action:none}
+#iceMix output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--warm)}
+#winter #iceSheet #iceMix [data-preview]{font-size:14px;padding:0 12px;min-height:37px;background:#e6f6ff22;color:var(--pearl)}
+#iceMix p{font-size:13px;min-height:1.6em;color:#d0ecff}
+#winter #iceSheet #iceMix [data-act=resetMix]{background:#ffffff1f;color:var(--pearl)}
+#winter #iceSheet #iceMix [data-act=doneMix]{background:var(--warm);color:var(--night)}

@@ -154,7 +154,24 @@ def check(browser, origin, phone, long, capture):
     act('close')
     click('#poemSound')
     expect(loc('#poemSound')).to_have_attribute('aria-pressed','false')
+    # Starting a recitation while muted must re-enable and track its verse.
+    menu(1)
+    expect(loc('#poemSound')).to_have_attribute('aria-pressed','true')
+    expect(loc('#iceSheet p span.lit')).to_have_count(1,timeout=12000)
+    act('close')
     click('#poemSound')
+    held = loc('#iceSeek').input_value()
+    menu(7)
+    expect(loc('#iceStatus')).to_contain_text('静音')
+    for track,title in [('voice','人声'),('fx','音效'),('music','配乐')]:
+        click('[data-preview="'+track+'"]')
+        expect(loc('#iceStatus')).to_contain_text('试听'+title)
+    expect(loc('#poemSound')).to_have_attribute('aria-pressed','true')
+    loc('#mix-music').evaluate("el=>{el.value=31; for(const type of ['input','change'])el.dispatchEvent(new Event(type,{bubbles:true}))}")
+    expect(loc('#iceStatus')).to_contain_text('保存在本机')
+    shot('mix')
+    act('doneMix')
+    assert loc('#iceSeek').input_value()==held
     clips = t.evaluate('window.clips')
     assert any(21.9 <= v <= 22.1 for v in clips) and any(79 <= v <= 81 for v in clips), clips
     if long:
@@ -165,12 +182,17 @@ def check(browser, origin, phone, long, capture):
     click('#activity')
     t.wait_for_selector('#poemLayer.verseReady')
     expect(loc('#winter')).to_have_count(1)
+    menu(7)
+    expect(loc('#mix-music')).to_have_value('31')
+    act('resetMix')
+    expect(loc('#mix-music')).to_have_value('78')
+    act('close')
     click('#backPage')
     t.wait_for_selector('#windowView',state='detached')
     assert loc('#number').inner_text() == number
     assert not errors, errors
     assert all(url.startswith(origin) for url in requests)
-    print(name, 'ice OK', clips, 'restored', number,flush=True)
+    print(name, 'ice OK', sorted(set(clips)), 'restored', number,flush=True)
     t.close()
 
 

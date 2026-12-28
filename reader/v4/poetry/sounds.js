@@ -3,7 +3,7 @@
 const reciteCues=[0,3.24,7.56,11.92,16.20,21.35];
 let verseBuffer=null;
 function verseSounds(id='cunwan'){
-  let score=null,source=null,started=0,offset=0,until=0,wallTime=0;
+  let volumeScale=1,score=null,source=null,started=0,offset=0,until=0,wallTime=0;
   // Use the audio clock for pictures, even if a phone drops a render frame.
   async function prepare(){
     if(verseBuffer?.id===id){score=verseBuffer.score;return;}
@@ -35,7 +35,7 @@ function verseSounds(id='cunwan'){
     }
     const node=source=audio.createBufferSource();
     node.buffer=score;
-    const gain=audio.createGain();gain.gain.value=1.33;
+    const gain=audio.createGain();gain.gain.value=1.33*volumeScale;
     node.connect(gain);gain.connect(master);
     started=audio.currentTime;
     node.start(started,from,to-from);
@@ -110,6 +110,6 @@ function verseSounds(id='cunwan'){
       master=null;
     }
   }
-  return {ambient,note,prepare,cue,position,stop,shutdown,later,get silent(){return silenced;},
+  return {ambient,note,prepare,cue,position,stop,shutdown,later,volume(v){volumeScale=v;},get silent(){return silenced;},
     toggle(outdoor=true){silenced=!silenced;if(silenced)shutdown();else if(outdoor)ambient();}};
 }
