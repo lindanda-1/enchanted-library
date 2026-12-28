@@ -140,6 +140,14 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     extras['unit-garden.js'] += ('(()=>{'+read(garden/'eyes.js')+read(garden/'theatre.js')+read(garden/'walk.js')+
         'window.createGarden=(...args)=>gardenTheatre(...args,'+media+');'+
         'window.gardenWalk=gardenWalk;})();').encode()
+    moon = HERE/'unit/moon'
+    images = {name: encode((moon/f'{name}.webp').read_bytes())
+              for name in 'home garden willow reed lotus lake dunes peaks port boat ship'.split()}
+    parts = ['shaders', 'craft', 'shore', 'scroll', 'ambience', 'night', 'story']
+    lib = read(HERE/'poetry/cut/motion.js')+'\n'+'\n'.join(read(moon/f'{part}.js') for part in parts)
+    extras['unit-moon.js'] += ("(()=>{'use strict';"+lib+'\nwindow.makeMoon=(...a)=>moonTheatre(...a,'+
+        json.dumps(images,separators=(',',':'))+',"'+encode((moon/'ending.mp3').read_bytes())+
+        '");window.moonUI=moonUI;})();').encode()
     script = '\n'.join([
         "'use strict'; (() => {",
         'const books = ' + json.dumps(books, ensure_ascii=False) + ';',
@@ -157,7 +165,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
             .replace('/* THREE */', read(ROOT / 'vendor/three.min.js'))
             .replace('/* LICENSE */', '/*' + read(ROOT / 'vendor/THREE-LICENSE.txt') + '*/')
             .replace('/* APP */', script))
-    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css')+'\n'+read(garden/'walk.css'))
+    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css')+'\n'+read(garden/'walk.css')+'\n'+read(moon/'night.css'))
     start, end = html.split('<!-- PAGES -->')
     output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if web:

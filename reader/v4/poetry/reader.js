@@ -47,6 +47,9 @@ async function beginPoetry(poem){
       shot.width=Math.min(.472*w/h,h<540?.455:.552);
       shot.y=portrait?.425:.674;
     }
+    if(village.moon?.enabled){
+      shot.x=.5;shot.y=portrait?.61:.71;shot.width=Math.min(.51*w/h,.62);
+    }
     const {pivot}=windowView.frame(opening,0,.35,shot);
     const slope=smooth((opening-.025)/.94);
     village.root.position.copy(pivot);
@@ -75,7 +78,7 @@ async function beginPoetry(poem){
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();eye.updateMatrixWorld();
       windowView.invalidate();
     }else if(village.frame)village.frame(eye,pivot,shot,portrait,take,now,opening);
-    else director.frame(pivot,shot,portrait,take,now,opening);
+    else if(!village.moon?.enabled)director.frame(pivot,shot,portrait,take,now,opening);
     if(!village.eyes?.render(renderer,stage,eye,take,now,opening,departing))renderer.render(stage,eye);
     dirty=false;
   }
@@ -136,6 +139,7 @@ async function beginPoetry(poem){
     if(closed)return;
     resolution();
     village=poem.id==='garden'?await window.createGarden(THREE,state,reduced.matches,small):lesson?window.createPaperWorld(THREE,state,reduced.matches,small,poem.id):window.createVillage(THREE,state,reduced.matches,small);
+    if(poem.id==='moon')village=await window.makeMoon(THREE,village,reduced.matches,small);
     director=poetryCamera(village,state);
     stage.add(village.root);
     document.body.classList.add('inVerse');

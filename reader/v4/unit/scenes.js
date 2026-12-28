@@ -252,7 +252,6 @@ stories.moon=({art,group,rand,pick,ball,stick,base,child,cottage,mountains,haze,
     const x=rand()*1.18-.59;
     ball(distant,x,.082+rand()*.046,.04,.07+rand()*.13,.005,.047,0x6c98a5);
   }
-  mountains(shore,[0x276363,0x244959,0x32566a]);
   cottage(shore,-.39,-.167,.67);
   haze(shore,-.386,.158,-.058,.33,.23,0xf99b48,.61);
   ball(shore,-.416,.077,.125,.304,.04,.198,0x317268);
@@ -277,6 +276,7 @@ stories.moon=({art,group,rand,pick,ball,stick,base,child,cottage,mountains,haze,
     views:[[.063,.265,.045,.48,.18,1.34],[-.283,.368,.008,.18,-.433,1.51],[.084,.436,-.165,.184,.31,1.46],[-.047,.338,-.03,.243,-.095,1.16]],
     animate(t,r,s,f,m){
       const travel=f*(1-m);
+      distant.visible=travel>.01;
       shore.scale.y=1-travel*.937;shore.visible=travel<.92;
       distant.scale.y=.26+1.3*travel;distant.position.z=.179*travel;
       moon.scale.setScalar(.956+travel*.31);
