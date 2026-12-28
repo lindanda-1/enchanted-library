@@ -135,9 +135,9 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     # Load the garden atlas only on its own page. The same module is inlined offline.
     garden = HERE/'unit/garden'
     images = {name: encode((garden/f'{name}.webp').read_bytes())
-              for name in ('summer','path','border','paper','pieces','wash')}
+              for name in ('summer','path','border','paper','pieces','wash','flora','courtyard')}
     media = json.dumps(images,separators=(',',':'))+','+read(garden/'pieces.json')
-    extras['unit-garden.js'] += ('(()=>{'+read(garden/'theatre.js')+read(garden/'walk.js')+
+    extras['unit-garden.js'] += ('(()=>{'+read(garden/'eyes.js')+read(garden/'theatre.js')+read(garden/'walk.js')+
         'window.createGarden=(...args)=>gardenTheatre(...args,'+media+');'+
         'window.gardenWalk=gardenWalk;})();').encode()
     script = '\n'.join([

@@ -76,7 +76,7 @@ async function beginPoetry(poem){
       windowView.invalidate();
     }else if(village.frame)village.frame(eye,pivot,shot,portrait,take,now,opening);
     else director.frame(pivot,shot,portrait,take,now,opening);
-    renderer.render(stage,eye);
+    if(!village.eyes?.render(renderer,stage,eye,take,now,opening,departing))renderer.render(stage,eye);
     dirty=false;
   }
   let last=0,departing=null;

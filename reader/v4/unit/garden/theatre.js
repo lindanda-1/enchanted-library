@@ -18,7 +18,7 @@ async function gardenTheatre(T,state,reduced,small,images,pins){
     m.needsUpdate=true;
   }));
   const unit=new T.PlaneGeometry(1,1);
-  const shared={faint:{value:0},limits:{value:new T.Vector2()},land:{value:0},presence:{value:1}};
+  const shared={botany:{value:0},faint:{value:0},limits:{value:new T.Vector2()},land:{value:0},presence:{value:1}};
   const shaders={};
   const mesh=(p,geo,mat,x,y,z)=>{
     assets.add(geo);assets.add(mat);
@@ -31,14 +31,16 @@ async function gardenTheatre(T,state,reduced,small,images,pins){
     if(shaders[key])return shaders[key];
     return shaders[key]=new T.ShaderMaterial({
       uniforms:{...shared,picture:{value:maps[name]},rough:{value:maps.wash},fibre:{value:maps.paper}},
-      vertexShader:`varying vec2 coord;
-        void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`varying vec2 coord;
+      vertexShader:`varying vec2 coord;varying float depth;
+        void main(){coord=uv;vec4 view=modelViewMatrix*vec4(position,1.);depth=-view.z;gl_Position=projectionMatrix*view;}`,
+      fragmentShader:`varying vec2 coord;varying float depth;
         uniform sampler2D picture,rough,fibre;
-        uniform float faint,land,presence;
+        uniform float faint,land,presence,botany;
         uniform vec2 limits;
         void main(){
-          vec4 c=texture2D(picture,coord);
+          float soft=smoothstep(1.23,1.84,depth)*botany;
+          vec4 c=texture2D(picture,coord,soft*1.48);
+          c.rgb=mix(c.rgb,vec3(.99,.934,.76),.37*soft);
           vec3 paper=texture2D(fibre,coord).rgb;
           float grain=fract(sin(dot(floor(coord*vec2(1348.,755.)),vec2(23.14,13.12)))*465.17);
           #if KIND==1 || KIND==2
@@ -371,8 +373,9 @@ async function gardenTheatre(T,state,reduced,small,images,pins){
     camera.projectionMatrix.elements[9]=2*cy-1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.updateMatrixWorld();
   }
-  function dispose(){for(const a of assets)a.dispose();assets.clear();}
-  return {root,walk,update,frame,dispose,art,dragon,target,
+  const eyes=gardenEyes({T,walk,reduced,small,assets,maps,mesh,plane,paint,solid,group,puppet,piece,shade,V,mix,smooth,clamp,unit,sin,cos,PI,min,max,abs});
+  function dispose(){eyes.dispose();for(const a of assets)a.dispose();assets.clear();}
+  return {root,walk,eyes,update,frame,dispose,art,dragon,target,
     ready(){live=true;},cancel(){gesture=null;},
     toggle(i,a,b,t){gesture={i,a:a/100,b:b/100,t};}};
 }

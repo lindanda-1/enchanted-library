@@ -13,7 +13,7 @@ def save(pic, name, alpha=None, quality=92):
         pic.putalpha(Image.fromarray(np.uint8(np.clip(alpha,0,1)*255)))
     pic.save(OUT/(name+'.webp'),quality=quality,method=5)
 
-def landscape():
+def landscape(full=False):
     w,h=1728,888
     y,x=np.indices((h,w),np.float32)
     garden=SunlitGreen(w,h,21,False)
@@ -78,6 +78,9 @@ def landscape():
     edge=((x-863)/849)**2+((y-836)/799)**2
     jitter=.009*np.cos(x*.04)+.012*np.sin(.03*y)+.002*np.sin(x*.35+y*.15)+rng.normal(0,.003,x.shape)
     alpha=(1-edge+jitter)*110
+    if full:
+        save(garden.composite(),"courtyard")
+        return
     save(garden.composite(),'summer',alpha)
     # A separate ragged mask, ahead of the colour wash as the child walks.
     book=Storybook(w,972,63)
