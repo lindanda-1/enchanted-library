@@ -43,6 +43,10 @@ async function beginPoetry(poem){
       shot.width*=portrait?.94:.88;
       shot.x=portrait?.5:.643;
     }
+    if(village.walk){
+      shot.width=Math.min(.472*w/h,h<540?.455:.552);
+      shot.y=portrait?.425:.674;
+    }
     const {pivot}=windowView.frame(opening,0,.35,shot);
     const slope=smooth((opening-.025)/.94);
     village.root.position.copy(pivot);
@@ -70,7 +74,8 @@ async function beginPoetry(poem){
       for(const i of [8,9])proj[i]=mix(proj[i],departing.projectionMatrix.elements[i],blend);
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();eye.updateMatrixWorld();
       windowView.invalidate();
-    }else director.frame(pivot,shot,portrait,take,now,opening);
+    }else if(village.frame)village.frame(eye,pivot,shot,portrait,take,now,opening);
+    else director.frame(pivot,shot,portrait,take,now,opening);
     renderer.render(stage,eye);
     dirty=false;
   }
@@ -125,12 +130,12 @@ async function beginPoetry(poem){
       const script=document.createElement('script');
       script.onload=resolve;script.onerror=reject;script.src=src;document.head.append(script);
     });
-    const parts=lesson?[window.createPaperWorld||load('unit-world.js'),
+    const parts=poem.id==='garden'?[window.createGarden||load('unit-garden.js')]:lesson?[window.createPaperWorld||load('unit-world.js'),
       window.bookClips?.[poem.id]||load('unit-'+poem.id+'.js')]:[window.createVillage||load('cunwan.js')];
     await Promise.all([windowView.preparePoem(),...parts]);
     if(closed)return;
     resolution();
-    village=lesson?window.createPaperWorld(THREE,state,reduced.matches,small,poem.id):window.createVillage(THREE,state,reduced.matches,small);
+    village=poem.id==='garden'?await window.createGarden(THREE,state,reduced.matches,small):lesson?window.createPaperWorld(THREE,state,reduced.matches,small,poem.id):window.createVillage(THREE,state,reduced.matches,small);
     director=poetryCamera(village,state);
     stage.add(village.root);
     document.body.classList.add('inVerse');
@@ -140,6 +145,7 @@ async function beginPoetry(poem){
     await Promise.all([ui.prepared,animate(2020,t=>{opening=smooth(t);draw(performance.now());})]);
     animating=false;
     layer.classList.add('verseReady');
+    village.ready?.();
     ui.ready();
     cycle(performance.now());
   }catch(e){

@@ -132,9 +132,14 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     for story in ('fields','ice','garden','moon','plum'):
         track = encode((HERE/'unit'/f'{story}.mp3').read_bytes())
         extras[f'unit-{story}.js'] = ('window.bookClips??={};window.bookClips["'+story+'"]="'+track+'";').encode()
-    # Keep the hand-modelled butterfly out of the other chapters' requests.
-    clay = json.loads(read(HERE / 'unit/butterfly.json'))
-    extras['unit-garden.js'] += ('window.gardenSculpt='+json.dumps(clay, separators=(',',':'))+';').encode()
+    # Load the garden atlas only on its own page. The same module is inlined offline.
+    garden = HERE/'unit/garden'
+    images = {name: encode((garden/f'{name}.webp').read_bytes())
+              for name in ('summer','path','border','paper','pieces','wash')}
+    media = json.dumps(images,separators=(',',':'))+','+read(garden/'pieces.json')
+    extras['unit-garden.js'] += ('(()=>{'+read(garden/'theatre.js')+read(garden/'walk.js')+
+        'window.createGarden=(...args)=>gardenTheatre(...args,'+media+');'+
+        'window.gardenWalk=gardenWalk;})();').encode()
     script = '\n'.join([
         "'use strict'; (() => {",
         'const books = ' + json.dumps(books, ensure_ascii=False) + ';',
@@ -152,7 +157,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
             .replace('/* THREE */', read(ROOT / 'vendor/three.min.js'))
             .replace('/* LICENSE */', '/*' + read(ROOT / 'vendor/THREE-LICENSE.txt') + '*/')
             .replace('/* APP */', script))
-    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css'))
+    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css')+'\n'+read(garden/'walk.css'))
     start, end = html.split('<!-- PAGES -->')
     output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if web:

@@ -1,0 +1,48 @@
+#poemLayer[data-story=garden] #modes button:last-child{order:-3}
+#poemLayer[data-story=garden][data-mode="4"] :is(#verseScroll,#sceneTip){display:none}
+#poemLayer[data-story=garden] #verseScroll{max-width:31vw}
+#summerWalk{position:absolute;bottom:max(2.8%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:96%;pointer-events:none}
+#summerWalk button,#gardenAfter{pointer-events:auto}
+#summerWalk button{font:600 16px var(--serif);white-space:nowrap;color:var(--jade);padding:6px 15px;border-radius:40px;min-height:40px}
+#gardenPlaces{display:flex;align-items:center;justify-content:center;gap:5px;background:#fff8e8fa;border:1px solid #fff6d8;border-radius:40px;padding:4px;margin:auto;width:max-content;box-shadow:0 4px 23px #331a0754}
+#gardenPlaces button[aria-pressed=true],#gardenAfter button:last-of-type,#gardenPlaces button:hover{background:#245e50;color:#fff8e6}
+#gardenPlaces button:last-child{color:#a63e21}
+#gardenPlaces button:last-child:hover,#gardenPlaces button.ready{background:#a74325;color:#fffced}
+#gardenPlaces button.found:before{content:'•';margin-right:3px;color:#e4a13a}
+.garden-caption{display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.6;text-align:center}
+.garden-caption b{font:700 22px/1.2 var(--serif);letter-spacing:.09em}
+.garden-caption span{font-size:15px}
+#gardenStory{color:#fffdf1;text-shadow:0 2px 4px #28150d,0 0 11px #140900}
+#gardenStory:before{content:'';position:fixed;z-index:-1;inset:-34px -60vw -9vh;background:linear-gradient(transparent,#30200d93 29%,#281809ba)}
+#tryGarden{margin:7px auto 11px;display:flex;justify-content:center;gap:9px}
+#tryGarden button{font-size:14px;min-height:32px;background:#2c4138ca;border:1px solid #fff9ddab;color:#fff8d6}
+#gardenAfter{width:min(92vw,546px);max-height:63vh;overflow:auto;padding:19px 26px;text-align:center;background:#fff8e7f7;border:1px solid #ffedbf;box-shadow:0 8px 40px #2a150c49;border-radius:5px 13px;animation:remember 2s ease both}
+#gardenAfter strong{display:block;font:700 23px var(--serif);margin:6px 0}
+#gardenAfter small{color:#9c4426}
+#gardenAfter p{margin:6px auto 11px;font:16px/1.6 var(--serif)}
+#gardenAfter div{display:flex;justify-content:center}
+#gardenAfter textarea{width:100%;padding:7px;font:16px/1.6 var(--serif);background:#fffdf6;border:1px solid #b89460;margin-top:10px}
+@keyframes remember{0%,30%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+@media(max-width:850px){
+ #poemLayer[data-story=garden] #verseScroll{max-width:unset}
+ #poemLayer[data-story=garden] #modes button{padding:0 7px;font-size:13px}
+ #gardenPlaces{gap:0}
+ #gardenPlaces button{font-size:14px;padding:4px 9px}
+ #gardenAfter{padding:18px 14px}
+ #gardenAfter button{padding:4px 10px;font-size:15px}
+ .garden-caption span{max-width:88vw;font-size:14px}
+ #gardenStory:before{inset:-44px -60vw -14vh}
+}
+@media(max-width:360px){
+ #poemLayer[data-story=garden] #modes button{padding:0 5px;font-size:12px}
+ #gardenPlaces button{font-size:13px;padding:4px 6px}
+}
+@media(max-height:580px){
+ .garden-caption{flex-direction:row;justify-content:center;gap:8px}
+ .garden-caption b{font-size:15px}
+ .garden-caption span{font-size:12px;max-width:67vw}
+ #gardenPlaces button,#tryGarden button{min-height:27px;padding:2px 9px;font-size:13px}
+ #tryGarden{margin:3px auto}
+ #gardenAfter{padding:10px 13px}
+}
+@media(prefers-reduced-motion:reduce){#gardenAfter{animation:none}}
