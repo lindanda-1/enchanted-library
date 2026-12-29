@@ -125,7 +125,7 @@ function winterCourt(a){
     batch(p);branches.push(p);
   }
   // A real six-sided pencil, from the sill of the page down to the desk.
-  const bridge=group(prop),tip=V(-.21,.064,.155),tail=V(-1.295,-y0+.06,.375);
+  const bridge=group(prop),tip=V(-.329,.056,.155),tail=V(-1.295,-y0+.06,.375);
   const along=f=>tip.clone().lerp(tail,f);
   bar(bridge,coal,tip,along(.043),.003,.013);
   bar(bridge,panel,along(.042),along(.14),.013,.055,6);

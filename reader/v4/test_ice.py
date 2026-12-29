@@ -72,8 +72,13 @@ def check(browser, origin, phone, long, capture):
     click('#activity')
     t.wait_for_selector('#poemLayer.verseReady')
     expect(loc('#winter')).to_be_visible()
+    expect(loc('#iceTime')).to_contain_text('0:52.5')
     if long:
+        t.evaluate('window.mark=[performance.now(),Number(iceSeek.value)]')
         t.wait_for_function('Number(iceSeek.value)>14', timeout=45000)
+        rate=t.evaluate('(Number(iceSeek.value)-mark[1])*1000/(performance.now()-mark[0])')
+        print('timeline rate',rate,flush=True)
+        assert 1.65<rate<2.35
         shot('climb')
         t.wait_for_function('Number(iceSeek.value)>30', timeout=40000)
         shot('courtyard')
@@ -111,7 +116,10 @@ def check(browser, origin, phone, long, capture):
                     expect(loc('#iceCall')).to_contain_text(str(i+1)+' / 3')
                     t.wait_for_timeout(570)
             assert t.evaluate('window.notes') >= before+18
-        expect(loc('#winter')).to_have_attribute('data-gate','')
+        # A slow paint at 2x may already show the next stop by the time
+        # Playwright samples the DOM. It must never stay at the old stop.
+        expect(loc('#winter')).not_to_have_attribute('data-gate',gate)
+        assert loc('#winter').get_attribute('data-gate') in ('', ['thread','inspect','hit',''][j])
     if long:
         t.wait_for_function('Number(iceSeek.value)>73',timeout=26000)
         shot('wave')
@@ -163,7 +171,7 @@ def check(browser, origin, phone, long, capture):
     held = loc('#iceSeek').input_value()
     menu(7)
     expect(loc('#iceStatus')).to_contain_text('静音')
-    for track,title in [('voice','人声'),('fx','音效'),('music','配乐')]:
+    for track,title in [('voice','人声'),('fx','音效'),('music','配乐'),('hello','笑声')]:
         click('[data-preview="'+track+'"]')
         expect(loc('#iceStatus')).to_contain_text('试听'+title)
     expect(loc('#poemSound')).to_have_attribute('aria-pressed','true')

@@ -573,7 +573,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
   };
   soundIcon();
   return {
-    prepared:winter?Promise.all([prepared,winter.prepared]):prepared,sync,get suspended(){return suspended;},
+    tempo:winter?.tempo,prepared:winter?Promise.all([prepared,winter.prepared]):prepared,sync,get suspended(){return suspended;},
     ready(){if(moon||winter){switchMode(4);return;}switchMode(0);sounds.ambient();read([0,1,2,3],true);},
     stop(){winter?.stop();moon?.stop();stop();sounds.shutdown();},
     dispose(){

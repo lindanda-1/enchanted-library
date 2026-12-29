@@ -149,7 +149,7 @@ async function beginPoetry(poem){
     $('stage').scrollTo(0,0);
     $('stage').inert=true;layer.hidden=false;layer.inert=false;
     ui=showVerses({layer,state,poem,leave,paint,village,time});
-    await Promise.all([ui.prepared,animate(2020,t=>{opening=smooth(t);draw(performance.now());})]);
+    await Promise.all([ui.prepared,animate(2020/(ui.tempo||1),t=>{opening=smooth(t);draw(performance.now());})]);
     animating=false;
     layer.classList.add('verseReady');
     village.ready?.();

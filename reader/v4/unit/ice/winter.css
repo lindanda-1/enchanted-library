@@ -99,3 +99,6 @@
 #iceMix p{font-size:13px;min-height:1.6em;color:#d0ecff}
 #winter #iceSheet #iceMix [data-act=resetMix]{background:#ffffff1f;color:var(--pearl)}
 #winter #iceSheet #iceMix [data-act=doneMix]{background:var(--warm);color:var(--night)}
+#iceMix .iceCredit{display:flex;align-items:center;gap:14px;margin:10px 0}
+#iceMix .iceCredit small{color:#d3ecf8;font-size:13px;line-height:1.5}
+#iceMix .iceCredit a{color:var(--warm);text-underline-offset:2px}

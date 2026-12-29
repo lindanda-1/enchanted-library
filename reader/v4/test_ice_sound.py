@@ -66,14 +66,14 @@ def check(folder, out=None):
             assert 0 <= res['peak'] < .98, (t,kind,res['peak'])
             return res
         for t,end in [(0,43),(43,54),(54,58.5),(58.5,65),(65,105)]:
-            res = render(t,end-t+.4)
+            res = render(t,(end-t)/2+.4)
             assert res['rms'] > .002
             assert max(res['steps'][-3:]) < 1e-8, 'bleed across the next stop'
             if t==65:
-                assert max(res['steps'][151:155]) < 1e-7, 'silence before the gasp'
-                assert max(res['steps'][179:182]) > .1, 'fracture'
-                assert max(res['steps'][231:236]) > .1, 'shards'
-        for kind in ['music','voice','fx','lift','thread','inspect']:
+                assert max(res['steps'][77:85]) < 1e-7, 'silence before the break'
+                assert max(res['steps'][90:94]) > .1, 'fracture'
+                assert max(res['steps'][116:119]) > .1, 'shards'
+        for kind in ['music','voice','hello','fx','lift','thread','inspect']:
             assert render(0,8 if kind=='inspect' else 3.2,kind)['rms']>.002
         for kind in ['pause','mute','silent']:
             assert render(51,2,kind)['peak'] == 0

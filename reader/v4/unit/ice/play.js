@@ -21,7 +21,7 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
       <div id="iceCaption" hidden></div>
       <div id="iceRail">
         <button id="icePlay" aria-label="播放"></button><span id="iceHead"></span>
-        <div id="iceStrip"><input id="iceSeek" aria-label="赏诗动画进度（秒）" type="range" min="0" max="105" step=".1" value="0">
+        <div id="iceStrip"><input id="iceSeek" aria-label="赏诗动画进度" type="range" min="0" max="105" step=".1" value="0">
         ${starts.slice(1).map(s=>`<i style="left:${s/1.05}%"></i>`).join('')}</div>
         <time id="iceTime"></time>
       </div>
@@ -43,11 +43,14 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
       <input id="mix-${key}" data-track="${key}" type="range" min="0" max="100" value="${levels[key]}">
       <output for="mix-${key}">${levels[key]}%</output>
       <button data-preview="${key}" aria-label="试听${title}">试听</button></div>`
-    ).join('')+'<p id="iceStatus" role="status"></p>'+action('resetMix','恢复默认')+action('doneMix','回到动画')+'</div>';
+    ).join('')+'<div class="iceCredit"><button data-preview="hello">听笑声</button>'+
+      '<small>Child Laughing · <a href="https://freesound.org/people/OBXJohn/sounds/242932/" target="_blank" rel="noopener noreferrer">OBXJohn</a><br>'+
+      '<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · 原录音节选</small></div>'+
+      '<p id="iceStatus" role="status"></p>'+action('resetMix','恢复默认')+action('doneMix','回到动画')+'</div>';
   }
   function status(message=''){
     const note=get('Status');
-    if(note)note.textContent=!ctx?'当前浏览器无法启用声音':sounds.silent?'当前已静音，点试听开启声音。':message||'人声包括诗句朗读和讲解。';
+    if(note)note.textContent=!ctx?'当前浏览器无法启用声音':sounds.silent?'当前已静音，点试听开启声音。':message||'人声包括孩子的笑声、朗读和讲解。';
   }
   function setTrack(key,value){
     levels[key]=value;
@@ -68,8 +71,9 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
   on(sheet,'click',e=>{
     const key=e.target.closest('[data-preview]')?.dataset.preview;
     if(!key)return;
-    if(levels[key]===0){status('先调高'+labels[key]+'音量，再试听。');return;}
-    enabled();audio.preview(key);status('试听'+labels[key]+'　'+levels[key]+'%');
+    const channel=key==='hello'?'voice':key;
+    if(levels[channel]===0){status('先调高'+labels[channel]+'音量，再试听。');return;}
+    enabled();audio.preview(key);status('试听'+(key==='hello'?'笑声':labels[key])+'　'+levels[channel]+'%');
   });
   on(root,'pointerdown',()=>{if(!sounds.silent)audio.unlock();});
   on(scene,'pointerdown',()=>{if(active&&!sounds.silent)audio.unlock();});
@@ -79,7 +83,7 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
   const action=(id,text)=>`<button data-act="${id}">${text}</button>`;
   function sync(){
     if(!active)return;
-    const t=n.t,p=starts.findLastIndex(s=>s<=t),s=Math.floor(t);
+    const t=n.t,p=starts.findLastIndex(s=>s<=t);
     if(root.dataset.gate!==n.gate)root.dataset.gate=n.gate;
     if(root.dataset.phase!==String(p))root.dataset.phase=String(p);
     n.animate=playing||page==='read'||n.events.some(e=>n.fx-e.when<2.1&&!page&&n.gate);
@@ -90,13 +94,15 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
     play.hidden=!!n.gate;
     get('Rail').hidden=!!page;
     if(get('Head').textContent!==names[p])get('Head').textContent=names[p];
-    const time=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' / 1:45';
+    const elapsed=t/winterRate;
+    const time='0:'+Math.floor(elapsed).toString().padStart(2,'0')+(t>=105?'.5':'')+' / 0:52.5';
+    if(slider.getAttribute('aria-valuetext')!==time)slider.setAttribute('aria-valuetext',time);
     if(get('Time').textContent!==time)get('Time').textContent=time;
     slider.value=t;slider.style.setProperty('--percent',t/1.05+'%');
-    get('Poem').hidden=!!page||t<33.2||t>38.14;
+    get('Poem').hidden=!!page||t<32.5||t>37.28;
     sheet.hidden=!page;
     call.hidden=!!page||!n.gate&&t<105&&!(reduced&&!playing&&t===0);
-    const i=t>=38.16&&t<50.68?0:t>=50.98&&t<62?1:t>=62.8&&t<79.8?2:t>=84.86&&t<100?3:-1;
+    const i=t>=37.3&&t<48.27?0:t>=48.28&&t<62?1:t>=62.8&&t<79.8?2:t>=84.15&&t<100?3:-1;
     caption.hidden=!!page||!!n.gate||i<0;
     if(!caption.hidden){
       const key=i+':'+(t>=72&&t<77);
@@ -145,7 +151,7 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
   function complete(){
     if(n.gate==='lift'){n.lift=.75;audio.touch('lift');}
     if(n.gate==='thread'){n.thread=1;audio.touch('thread');}
-    if(n.gate==='inspect'){n.spin=0;n.zoom=1;}
+    if(n.gate==='inspect'){audio.stopLine();n.spin=0;n.zoom=1;}
     if(n.gate==='hit'){
       if(n.events.length>=3)return;
       last=performance.now();n.events.push({when:n.fx,power:n.power});audio.strike(n.power);
@@ -225,7 +231,7 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
     const now=performance.now(),sec=Math.max(0,(now-last)/1000);last=now;
     if(!page&&menu.hidden){
       if(playing||n.gate)n.fx+=sec;
-      if(playing)clockAt(n.t+sec);
+      if(playing)clockAt(n.t+sec*winterRate);
     }
     if(page==='read'){
       const where=sounds.position(),i=where<4?-1:Math.min(3,Math.floor((where-4)/4.5));
@@ -344,7 +350,7 @@ window.winterUI=function({layer,n,scene,on,paint,sounds,ctx,spec,notes,mode,save
     const start=!ready&&!reduced;ready=true;controls();run(start);
   }
   function stop(){ended=true;playing=false;audio.dispose();}
-  return {prepared:audio.ready,activate,stop,dispose(){stop();layer.classList.remove('snowFilm');},mute(value){
+  return {tempo:winterRate,prepared:audio.ready,activate,stop,dispose(){stop();layer.classList.remove('snowFilm');},mute(value){
     audio.mute(value);status();
     if(page==='read'){page='done';showSheet();}
   }};

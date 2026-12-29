@@ -80,13 +80,13 @@ function winterSound(ctx,n,levels,stops){
     g.gain.linearRampToValueAtTime(0,end);
     node.start(at,from+skip*speed);node.stop(end);return node;
   }
-  const speech=name=>name==='intro'||name.startsWith('v');
+  const speech=name=>name==='intro'||name.startsWith('v')||winterLaughter.has(name);
   function bed(key,from,to,target,points){
     const buf=buffers.get(key);
     if(!buf||to<=from)return;
     const g=gain(target,0),node=track(ctx.createBufferSource(),film,[g]);
     node.buffer=buf;node.loop=key==='dawn';node.connect(g);
-    const at=now(),end=at+to-from;
+    const at=now(),end=at+(to-from)/winterRate;
     const f=t=>{
       const i=points.findIndex(([x])=>x>=t);
       if(i<0)return points.at(-1)[1];
@@ -94,11 +94,11 @@ function winterSound(ctx,n,levels,stops){
       const [x,a]=points[i-1],[y,b]=points[i];
       return a+(b-a)*(t-x)/(y-x);
     };
-    const edge=Math.min((to-from)*.3,.065);
-    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(f(from+edge),at+edge);
-    for(const [s,v] of points)if(s>from+edge&&s<to-edge)g.gain.linearRampToValueAtTime(v,at+s-from);
-    g.gain.linearRampToValueAtTime(f(to-edge),end-edge);g.gain.linearRampToValueAtTime(0,end);
-    node.start(at,from%buf.duration);node.stop(end);
+    const edge=Math.min((to-from)*.3,.065*winterRate);
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(f(from+edge),at+edge/winterRate);
+    for(const [s,v] of points)if(s>from+edge&&s<to-edge)g.gain.linearRampToValueAtTime(v,at+(s-from)/winterRate);
+    g.gain.linearRampToValueAtTime(f(to-edge),end-edge/winterRate);g.gain.linearRampToValueAtTime(0,end);
+    node.start(at,(from/winterRate)%buf.duration);node.stop(end);
   }
   // The original 80 s recording measures about -41 dBFS RMS. Lift its quiet
   // first half and dip it under the verse and the four explanations.
@@ -118,11 +118,14 @@ function winterSound(ctx,n,levels,stops){
       const start=n.t,end=stops.find(x=>x>start)??105;
       bed('waltz',start,Math.min(80,end),music,balance);
       bed('dawn',start,end,fx,weather);
-      for(const [time,key,value,rate,p] of winterScore){
+      for(const [time,key,value,rate,p,limit=Infinity] of winterScore){
         if(time>=end)break;
-        if(time<start-11)continue;
-        segment(key,value,rate,p,Math.max(0,time-start),Math.max(0,start-time),
-          film,speech(key)?voice:fx,end-Math.max(start,time));
+        const delay=(time-start)/winterRate,skip=Math.max(0,-delay);
+        // Keep natural pitch and cadence. Seeking mid-syllable skips the elapsed
+        // audio, and the next gesture gate cancels any remaining sound.
+        if(skip>=limit)continue;
+        segment(key,value,rate,p,Math.max(0,delay),skip,film,speech(key)?voice:fx,
+          Math.min(limit-skip,(end-Math.max(start,time))/winterRate));
       }
     });
   }
@@ -188,6 +191,7 @@ function winterSound(ctx,n,levels,stops){
     stopLine();if(dead||muted)return;unlock();
     if(key==='fx')strike(.73);
     if(key==='music')segment('waltz',1.63,1,0,0,51.05,live,music,2.87);
+    if(key==='hello')segment('hello',.68,1,0,0,0,live,voice);
     if(key==='voice')segment('v0',.94,1,0,0,0,live,voice);
   }
   function dispose(){
