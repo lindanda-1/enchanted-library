@@ -1,0 +1,57 @@
+.plumDay :is(#verseScroll,#modes,#sceneTip,#reveal,#verseHint){display:none!important}
+#plumFilm{position:absolute;inset:0;color:#412c24;pointer-events:none;--paper:#fff8e9f7;--red:#932938;--ink:#342623}
+#plumFilm :is(button,input,label,aside){pointer-events:auto}
+#plumFilm button{border-radius:26px;padding:0 14px;font-weight:600}
+#plumFilm button:focus-visible{outline:3px solid #de7951}
+#plumTitle{position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;translate:-50% 0;background:var(--paper);box-shadow:0 3px 20px #37231d32;font:18px var(--serif);letter-spacing:.12em;white-space:nowrap}
+#plumBottom{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:9px;padding:36px 3% max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#20191687 44%,#150e0ce3);color:#fff7eb}
+#plumCaption{font:600 clamp(16px,2.45vh,24px)/1.6 var(--serif);text-shadow:0 1px 4px #160f0a,0 0 9px #1a1410;max-width:92%;text-align:center;text-wrap:balance;min-height:1.6em;letter-spacing:.07em}
+#plumControls{width:min(1080px,100%);display:flex;align-items:center;gap:8px}
+#plumControls button{color:#fff8ed;min-height:38px;white-space:nowrap;font-size:15px;padding:0 12px}
+#plumControls button:first-child,#plumControls button:hover{background:var(--paper);color:var(--ink)}
+#plumControls time{font-size:12px;font-variant-numeric:tabular-nums}
+#plumControls input{flex:1;min-width:26px;width:0;appearance:none;height:36px;touch-action:none;background:linear-gradient(to right,#f9d7a0 var(--filled),#f7e9d577 var(--filled)) center/100% 3px no-repeat}
+#plumControls input::-webkit-slider-thumb{appearance:none;border-radius:50%;width:14px;height:14px;background:#ffebcd}
+#plumInk{position:absolute;top:17%;left:9%;writing-mode:vertical-rl;font:600 clamp(20px,4vh,41px) var(--serif);letter-spacing:.24em;text-shadow:0 1px 6px white,0 0 12px #fff6e2}
+#plumScene{position:absolute;bottom:max(140px,24%);width:100%;display:flex;gap:12px;justify-content:center;align-items:center}
+#plumScene :is(button,label,small){background:var(--paper);box-shadow:0 3px 22px #21181424;color:#7d2633}
+#plumScene small{border-radius:4px;padding:5px 10px}
+#plumScene label{display:flex;align-items:center;gap:10px;padding:9px 17px;border-radius:25px;font-weight:bold}
+#plumScene input{width:min(27vw,150px);touch-action:none;accent-color:var(--red)}
+#plumScene [data-pm=scroll]{margin-right:min(24vw,290px)}
+#plumNote{position:absolute;right:3.5%;top:15%;width:min(390px,44%);display:flex;flex-direction:column;max-height:77%;border-radius:5px 22px 5px 22px;box-shadow:0 12px 54px #24161145;background:var(--paper);padding:17px;line-height:1.75}
+#plumNote article{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#plumNote header{position:static;pointer-events:auto;flex:none;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #bb9a77;margin-bottom:10px}
+#plumNote header strong,#plumNote h3{font:600 19px var(--serif);margin:8px 0;color:var(--red)}
+#plumNote header button{flex:none}
+#plumNote p{margin:8px 0 12px}
+#plumNote button{font-size:14px;background:#ecdfc8;margin:3px 2px;padding:0 12px}
+#plumNote button:is(:hover,.hot),#plumScene button:hover{background:var(--red);color:white}
+#plumNote pre{white-space:pre-wrap;font-size:13px}
+.plumList,.plumList>div{display:grid;grid-template-columns:1fr}
+.plumList>div{grid-template-columns:1fr auto}
+#plumNote .plumList button{text-align:left;justify-content:start;font-size:15px}
+.pmGlyph{display:flex;align-items:center;gap:18px;margin-block:13px}
+.pmGlyph svg{width:42%;height:auto;aspect-ratio:1;stroke:none;background:#f5e7d3;border:1px solid #c5646344}
+.pmGlyph path{fill:#c6ad91;animation:pmDraw .5s both}
+@keyframes pmDraw{0%{fill:#c6ad91}25%,80%{fill:#b92534}100%{fill:#332116}}
+#plumFilm.reading :is(#plumScene,#plumBottom){display:none}
+@media(max-width:720px){
+ #plumTitle{top:max(10px,env(safe-area-inset-top));font-size:15px;letter-spacing:0}
+ #plumControls{gap:3px}
+ #plumControls button{padding:0 7px;font-size:13px}
+ #plumControls time{display:none}
+ #plumInk{font-size:21px;top:18%;left:6%}
+ #plumNote{left:3%;top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:94%;max-height:56%;padding:11px 14px}
+ #plumScene{bottom:25%;gap:6px}
+ #plumScene small{font-size:12px}
+ #plumScene button{font-size:14px;padding:0 10px}
+}
+@media(max-height:490px){
+ #plumTitle{top:10px;min-height:34px;font-size:15px}
+ #plumNote{top:15%;bottom:auto;max-height:82%}
+ #plumInk{font-size:18px}
+ #plumBottom{padding:20px 3% 3px;gap:1px}
+ #plumScene{bottom:24%}
+ #plumScene :is(button,label){min-height:32px;padding:2px 12px}
+}

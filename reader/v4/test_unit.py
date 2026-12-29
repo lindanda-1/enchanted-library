@@ -130,6 +130,10 @@ def lesson(browser, url, mobile, capture):
             press('#modes button',3)
             press('#goStudy')
             press('#readAll')
+        if key=='plum':
+            press('#plumTitle')
+            press('[data-pm=classic]')
+            press('#readAll')
         if key=='fields':
             press('#farmTitle')
             press('[data-farm=study]')

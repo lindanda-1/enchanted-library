@@ -54,7 +54,9 @@ async function beginPoetry(poem){
     // Leave the shared background on the desk until the 3D room covers it.
     const winter=village.winter?.enabled;
     const summer=village.summer?.enabled;
-    const reveal=summer?opening*Math.min(1,village.summer.t/7):opening;
+    const plum=village.plum?.enabled;
+    if(plum){shot.x=.5;shot.y=portrait?.606:.676;shot.width=portrait?.48*w/h:.53;shot.offset=singlePage?.5:0;}
+    const reveal=plum?opening*smooth((village.plum.t-6)/7):summer?opening*Math.min(1,village.summer.t/7):opening;
     const {pivot}=windowView.frame(winter?0:reveal,0,.35,shot);
     const slope=smooth((opening-.025)/.94);
     village.root.position.copy(pivot);
@@ -74,7 +76,8 @@ async function beginPoetry(poem){
     const rise=(winter||summer) ? opening : village.timedFolds ? .5-Math.sin(Math.asin(1-2*opening)/3) : slope;
     village.update(time(),rise,take);
     if(village.root.userData.hidden)village.root.visible=false;
-    if(winter||summer){
+    if(plum)village.frame(eye,pivot,shot,portrait,take,now,opening,departing);
+    else if(winter||summer){
       camera(1);
       village.frame(eye,pivot,shot,portrait,take,now,opening,departing);
     }else if(departing){
@@ -85,7 +88,7 @@ async function beginPoetry(poem){
       for(const i of [8,9])proj[i]=mix(proj[i],departing.projectionMatrix.elements[i],blend);
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();eye.updateMatrixWorld();
       windowView.invalidate();
-    }else if(village.frame&&!village.winter&&!village.summer)village.frame(eye,pivot,shot,portrait,take,now,opening);
+    }else if(village.frame&&!village.winter&&!village.summer&&!village.plum)village.frame(eye,pivot,shot,portrait,take,now,opening);
     else if(!village.moon?.enabled)director.frame(pivot,shot,portrait,take,now,opening);
     village.winter?.capture(renderer,stage);
     if(!village.eyes?.render(renderer,stage,eye,take,now,opening,departing))renderer.render(stage,eye);
@@ -100,7 +103,7 @@ async function beginPoetry(poem){
       if(!ui.suspended&&pausedSince){pausedDuration+=now-pausedSince;pausedSince=0;}
       const dt=now-last;
       // One draw at most per display frame even during continuous dragging.
-      const running=!ui.suspended&&(village.winter?.enabled?village.winter.animate:village.summer?.enabled?village.summer.animate:!reduced.matches);
+      const running=!ui.suspended&&(village.winter?.enabled?village.winter.animate:village.plum?.enabled?village.plum.animate:village.summer?.enabled?village.summer.animate:!reduced.matches);
       if(dirty||(running&&dt>=1000/60-1)){
         if(small&&running&&last&&penalty===1&&quality==='standard'){
           lateFrames=dt>44?lateFrames+1:Math.max(0,lateFrames-1);
@@ -149,6 +152,7 @@ async function beginPoetry(poem){
     resolution();
     village=poem.id==='garden'?await window.createGarden(THREE,state,reduced.matches,small):lesson?window.createPaperWorld(THREE,state,reduced.matches,small,poem.id):window.createVillage(THREE,state,reduced.matches,small);
     if(poem.id==='moon')village=await window.makeMoon(THREE,village,reduced.matches,small);
+    if(poem.id==='plum')village=await window.makePlum(THREE,village,reduced.matches,small,pages.indexOf(16),pages.length);
     if(poem.id==='fields')village=await window.makeSummer(THREE,village,{
       one:pages.length===1,y:leaves[pages.length===1?1:0].data.pos[(NX/2)*3+1],small,reduced:reduced.matches});
     if(poem.id==='ice')village=await window.makeWinter(THREE,village,{
