@@ -1,73 +1,93 @@
-// Focus pull expressed in physical page units. Camera never detaches from
-// the book, including the pass between shards and the return along the pencil.
+// One dolly anchored to the open page. Times are story seconds (two per second).
 function iceLens(a){
-  const {blend,clamp,S,PI,cos,sin,min,max,abs,V,n}=a;
+  const {blend,clamp,S,PI,cos,sin,min,max,V,n}=a;
+  const angle=PI/360,field=34,half=Math.tan(field*angle);
+  const reading=[0],end=[105];
   const route=[
-    // t, aim x,y,z, range, elevation, azimuth
-    [0,.15,.045,.06,3.53,1.1,0],[2,.07,.36,-.32,2.65,.26,.025],
-    [5,.1,.78,-1.43,2.46,.009,-.04],[7,-.09,.68,-.39,2.32,.081,-.066],
-    [9,-.153,.32,.16,1.59,.46,-.18],[11.6,-.082,.013,.275,.712,.91,0],
-    [12.28,-.143,.027,.07,.601,.55,-.017],[13.55,-.142,.104,.053,.661,.26,-.025],
-    [14.86,-.139,.115,.068,.744,.206,-.087],[15.6,-.136,.17,.066,.932,.22,-.102],
-    [16.46,-.127,.242,.072,1.04,.17,-.064],
-    [17.3,-.127,.188,.072,.996,.184,-.083],[18.72,-.126,.21,.072,.923,.16,.005],[19.8,-.12,.186,.078,.93,.136,.09],
-    [21,-.09,.16,.085,.99,.119,.42],[23.6,.06,.193,.14,1.58,.096,.97],
-    [25.8,.14,.099,.166,1.26,.23,1.38],[28,.094,.088,.084,2.18,.556,1.12],
-    [32,.004,.153,.017,2.23,.55,-.08],[35,.009,.206,.02,2.14,.48,-1.18],
-    [36.5,0,.185,.019,2.05,.446,-1.57],[38,.055,.173,.167,1.78,.44,-1.19],
-    [40,-.04,.151,.267,1.152,.367,-.11],[41.5,.02,.119,.389,.741,.54,.23],
-    [43,.024,.115,.422,.748,.713,.45],[46.9,-.022,.162,.337,1.066,.254,-.095],
-    [50,.001,.183,.294,1.18,.262,-.211],[52,-.074,.162,.336,.983,.298,.105],
-    [54,-.006,.203,.381,.93,.093,.074],[56,.043,.227,.364,.74,.17,.18],
-    [58.5,.113,.221,.358,1.085,.121,.155],[61.8,.134,.188,.362,.97,.195,.132],
-    [64,-.018,.192,.333,1.032,.24,.114],[69,-.013,.185,.315,1.246,.3,-.11],
-    [71,.095,.214,.133,1.39,.268,-.346],[73,.035,.355,-.31,1.13,.099,.09],
-    [75,.21,.885,-1.69,1.196,-.025,.036],[76.6,.08,.599,-.93,1.424,.1,.029],
-    [79,.005,.216,.29,1.064,.169,.33],[80.3,.037,.208,.352,.827,.159,.353],
-    [82.9,.054,.107,.381,.626,.227,.146],[84.4,.073,.166,.364,.586,.184,.354],
-    [85.9,.057,.189,.38,.29,.076,.617],[86.8,.083,.18,.35,.328,.14,.992],
-    [88.43,.022,.103,.303,.968,.488,.42],[90,-.064,.14,.312,.896,.218,.09],
-    [92,-.088,.151,.321,.865,.154,.036],[95,-.13,.254,.27,1.69,.272,-.036],
-    [97,-.626,.171,.213,1.74,.307,-.21],[99,-.32,.179,.175,1.386,.287,-.43],
-    [100.5,-.174,.187,.135,1.067,.224,-.176],[102.6,-.139,.108,.14,1.31,.547,0],
-    [105,0,.001,.089,2.52,1.225,0]
+    // t, aim x,y,z in the book, range at 34° FOV, elevation, azimuth
+    reading,
+    // Let the snow cross the frame. No cut down to the glyph and back up.
+    [7,-.09,.156,.07,1.89,.163,0],
+    [12.6,-.136,.125,.076,1.05,.163,0],
+    [16,-.136,.193,.076,1.05,.163,0],
+    [19.8,-.136,.193,.076,1.05,.163,0],
+    // A single shallow arc keeps the growing courtyard on the same side.
+    [25,.054,.177,.137,1.41,.232,.22],
+    [32,.018,.155,.071,2.08,.405,-.101],
+    [35,.018,.155,.071,2.08,.405,-.234],
+    [39,-.012,.15,.231,1.46,.426,-.074],
+    [43,.024,.115,.422,.886,.528,.174],
+    [49,-.01,.18,.332,1.113,.246,.076],
+    [54,-.006,.203,.381,1.028,.168,.074],
+    [58.5,.113,.221,.358,1.1,.15,.155],
+    [65,-.018,.192,.333,1.054,.218,.114],
+    // Stay this side of the basin while the sound travels to the window.
+    [74.5,.014,.336,.078,1.79,.108,.055],
+    [81,.025,.181,.343,1.018,.18,.176],
+    [84,.035,.149,.358,.875,.208,.248],
+    [88,.035,.149,.358,.875,.208,.248],
+    [92,-.072,.161,.307,1.085,.22,.091],
+    // Make room for the pencil run instead of chasing each change of direction.
+    [97,-.448,.185,.165,1.741,.291,-.033],
+    end
   ];
+  for(const key of route.slice(1,-1))key[4]=Math.log(key[4]);
+  // Monotone Hermite tangents. A hold or a reversal has zero velocity.
+  // Computing from story time also makes a seek identical to normal play.
+  function slope(i,j){
+    const p=route[i-1],q=route[i],r=route[i+1];
+    if(!p||!r||q[0]===43||q[0]===54||q[0]===58.5||q[0]===65)return 0;
+    const l=q[0]-p[0],h=r[0]-q[0],u=(q[j]-p[j])/l,v=(r[j]-q[j])/h;
+    if(u*v<=0)return 0;
+    return 3*(l+h)/((2*h+l)/u+(2*l+h)/v);
+  }
   function pose(t){
-    const i=max(0,route.findLastIndex(k=>k[0]<=t));
-    const l=route[max(0,i-1)],q=route[i],r=route[min(i+1,route.length-1)],f=route[min(i+2,route.length-1)];
-    if(q===r)return q.slice(1);
+    const i=max(0,route.findLastIndex(k=>k[0]<=t)),q=route[i],r=route[i+1];
+    if(!r)return q.slice(1);
     const h=r[0]-q[0],u=clamp((t-q[0])/h);
     return q.slice(1).map((v,j)=>{
       j++;
-      const a=(r[j]-l[j])*h/(r[0]-l[0]),b=(f[j]-q[j])*h/(f[0]-q[0]);
-      return blend(v,r[j],u*u*(3-2*u))+u*(1-u)*(a*(1-u)-b*u);
+      return blend(v,r[j],u*u*(3-2*u))+h*u*(1-u)*(slope(i,j)*(1-u)-slope(i+1,j)*u);
     });
   }
-  return (eye,pivot,shot,portrait,take,now,opening)=>{
-    const t=n.t;
-    let [x,y,z,d,pitch,pan]=pose(t);
-    const narrow=innerWidth/innerHeight;
+  let last;
+  return (eye,pivot,shot,portrait,take,now,opening,departing)=>{
+    const t=n.t,narrow=innerWidth/innerHeight,rootX=a.set.parent.position.x;
+    const fit=narrow<1?blend(1,min(2.33,1.03/narrow),.88):1;
+    // Match the live reader (including focus mode, resize and page layout).
+    // Interpolate projected size, so changing FOV cannot cause a zoom pulse.
+    const range=eye.position.length()*Math.tan(eye.fov*angle)/(half*fit);
+    for(const page of [reading,end]){
+      page[1]=-rootX;page[2]=-a.y0;page[3]=0;page[4]=Math.log(range);
+      page[5]=Math.atan2(eye.position.y,eye.position.z);page[6]=0;
+    }
+    let [x,y,z,logD,pitch,pan]=pose(t);
+    let d=Math.exp(logD)*fit;
     if(narrow<1){
-      const mm=S(t,39.5,42)*(1-S(t,47.2,50))+S(t,52,54)*(1-S(t,64,66));
-      d*=blend(1,min(2.33,(1.03-.102*mm)/narrow),.88);
-      if(t>56&&t<63){
-        const wide=sin(PI*(t-56)/7);
-        x-=.019*wide;d*=1+.181*wide;
-      }
+      const wide=S(t,54,58.5)*(1-S(t,58.5,65));
+      x-=.019*wide;d*=1+.128*wide;
     }
     if(n.lesson!=null){
       d*=.95;
       if(narrow<1)y-=d*.077;
-      else x+=d*Math.min(.23,.126*narrow);
+      else x+=d*min(.23,.126*narrow);
     }
-    const from=eye.position.clone(),rot=eye.quaternion.clone();
-    const goal=V(x+a.set.parent.position.x,y+a.y0,z);
-    const dist=d/(n.inspect?1+.16*(n.zoom-1):1);
+    if(n.inspect)d/=1+.16*(n.zoom-1);
+    let amount=S(t,0,7)*(1-S(t,97,105));
+    if(departing&&last){
+      // Retrace directly to the page, even when stopped mid-gesture.
+      [x,y,z,logD,pitch,pan]=last.pose.map((v,j)=>blend(reading[j+1],v,opening));
+      amount=last.amount*opening;
+      d=Math.exp(logD)*fit;
+    }else last={pose:[x,y,z,Math.log(d/fit),pitch,pan],amount};
+    const goal=V(x+rootX,y+a.y0,z);
+    const offset=blend(eye.projectionMatrix.elements[9],blend(.073,.145,S(1-narrow,0,.5)),amount);
+    eye.fov=blend(eye.fov,field,amount);
+    const dist=d*half/Math.tan(eye.fov*angle);
     eye.position.copy(goal).add(V(sin(pan)*cos(pitch)*dist,dist*sin(pitch),dist*cos(pan)*cos(pitch)));
     eye.lookAt(goal);
-    eye.position.lerp(from,1-opening);eye.quaternion.slerp(rot,1-opening);
-    eye.fov=blend(eye.fov,34,opening);eye.updateProjectionMatrix();
-    eye.projectionMatrix.elements[9]=opening*blend(.073,.145,S(1-narrow,0,.5));
+    eye.updateProjectionMatrix();
+    eye.projectionMatrix.elements[9]=offset;
     eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     eye.updateMatrixWorld();a.set.parent.updateMatrixWorld(true);
     n.beatView?.(eye);

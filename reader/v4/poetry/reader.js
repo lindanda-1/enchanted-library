@@ -50,7 +50,10 @@ async function beginPoetry(poem){
     if(village.moon?.enabled){
       shot.x=.5;shot.y=portrait?.61:.71;shot.width=Math.min(.51*w/h,.62);
     }
-    const {pivot}=windowView.frame(opening,0,.35,shot);
+    // Winter owns the entire move, including the reading pose at both ends.
+    // Leave the shared background on the desk until the 3D room covers it.
+    const winter=village.winter?.enabled;
+    const {pivot}=windowView.frame(winter?0:opening,0,.35,shot);
     const slope=smooth((opening-.025)/.94);
     village.root.position.copy(pivot);
     village.root.position.y+=.006;
@@ -66,10 +69,13 @@ async function beginPoetry(poem){
     village.root.rotation.y=state.turn*slope;
     // The spring integrator expects elapsed time. Undo the easing of the
     // shared camera for the cut-paper hinges alone.
-    const rise=village.timedFolds ? .5-Math.sin(Math.asin(1-2*opening)/3) : slope;
+    const rise=winter ? opening : village.timedFolds ? .5-Math.sin(Math.asin(1-2*opening)/3) : slope;
     village.update(time(),rise,take);
     if(village.root.userData.hidden)village.root.visible=false;
-    if(departing){
+    if(winter){
+      camera(1);
+      village.frame(eye,pivot,shot,portrait,take,now,opening,departing);
+    }else if(departing){
       const blend=smooth((opening-.58)/.42);
       eye.position.lerp(departing.position,blend);
       eye.quaternion.slerp(departing.quaternion,blend);
@@ -77,7 +83,7 @@ async function beginPoetry(poem){
       for(const i of [8,9])proj[i]=mix(proj[i],departing.projectionMatrix.elements[i],blend);
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();eye.updateMatrixWorld();
       windowView.invalidate();
-    }else if(village.frame&&(!village.winter||village.winter.enabled))village.frame(eye,pivot,shot,portrait,take,now,opening);
+    }else if(village.frame&&!village.winter)village.frame(eye,pivot,shot,portrait,take,now,opening);
     else if(!village.moon?.enabled)director.frame(pivot,shot,portrait,take,now,opening);
     village.winter?.capture(renderer,stage);
     if(!village.eyes?.render(renderer,stage,eye,take,now,opening,departing))renderer.render(stage,eye);
@@ -149,7 +155,10 @@ async function beginPoetry(poem){
     $('stage').scrollTo(0,0);
     $('stage').inert=true;layer.hidden=false;layer.inert=false;
     ui=showVerses({layer,state,poem,leave,paint,village,time});
-    await Promise.all([ui.prepared,animate(2020/(ui.tempo||1),t=>{opening=smooth(t);draw(performance.now());})]);
+    await Promise.all([ui.prepared,animate(2020/(ui.tempo||1),t=>{
+      opening=village.winter?.enabled?t:smooth(t);
+      draw(performance.now());
+    })]);
     animating=false;
     layer.classList.add('verseReady');
     village.ready?.();
