@@ -25,6 +25,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
   if(village.moon){
     titles[3]='课文精读';titles.push('沉浸体验','自主探索');
   }
+  if(village.summer)titles.push('夏日田园');
   if(village.winter)titles.push('赏诗动画');
   if(village.walk)titles.push('逛园子');
   layer.innerHTML=`
@@ -59,6 +60,8 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     bookPage:book.sample?null:()=>evidencePage(layer,[9,.50,.77],'再读最后一句。“什么时候”几个字里，你听到了怎样的盼望？')}):null;
   const winter=village.winter?window.winterUI({layer,n:village.winter,scene,on,paint,sounds,ctx:audio,
     spec,notes:readings.ice,mode:switchMode,save,saved,reduced:reduced.matches}):null;
+  const farm=village.summer?window.farmUI({layer,n:village.summer,scene,on,paint,sounds,ctx:audio,
+    spec,notes:readings.fields,mode:switchMode,save,saved,reduced:reduced.matches}):null;
   function tell(txt){
     clearTimeout(toastTimer);
     $('verseHint').textContent=txt;toastTimer=setTimeout(()=>$('verseHint').textContent='',3000);
@@ -84,7 +87,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     box.append(input);parent.append(box);return input;
   }
   function soundIcon(){
-    moon?.mute(sounds.silent);winter?.mute(sounds.silent);
+    moon?.mute(sounds.silent);winter?.mute(sounds.silent);farm?.mute(sounds.silent);
     $('poemSound').innerHTML=icon(sounds.silent?'quiet':'loud');
     $('poemSound').setAttribute('aria-pressed',!sounds.silent);
   }
@@ -456,12 +459,12 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
     if(moon&&i===3&&mode>=4)selected=moon.reading();
     stop();recording=false;mode=i;take.line=-1;paint();
     layer.dataset.mode=i;
-    garden?.activate(i===4);moon?.activate(i);winter?.activate(i===4);
+    garden?.activate(i===4);moon?.activate(i);winter?.activate(i===4);farm?.activate(i===4);
     $('sceneTip').hidden=i===2;
     $('sceneTip').textContent=spec?'左右拖动观察细节':i===1?'左右拖动看山水　·　点击池塘看水波':'点水面泛起涟漪　·　拖动落日';
     $('readAll').hidden=i===1||i===3;
     Array.from(bar.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
-    if(i>=4&&(moon||garden||winter)){state.turn=0;return;}
+    if(i>=4&&(moon||garden||winter||farm)){state.turn=0;return;}
     if(i===3)coach();else if(i===0)study();else if(i===1)compose();else if(poem.prose)readingChallenge(body,spec,saved,save,row,btn);else recite(verseLevel);
     paper.scrollTop=0;
   }
@@ -566,7 +569,7 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
   $('backPage').onclick=leave;
   $('readAll').onclick=()=>read([0,1,2,3]);
   $('poemSound').onclick=()=>{
-    if(!take.film){stop();sounds.toggle(!village.winter?.enabled);soundIcon();return;}
+    if(!take.film){stop();sounds.toggle(!village.winter?.enabled&&!village.summer?.enabled);soundIcon();return;}
     const resume=suspended?pausedAt:sounds.position();
     sounds.toggle();soundIcon();
     if(take.film&&!suspended)playFrom(resume);
@@ -574,10 +577,10 @@ function showVerses({layer,state,poem,leave,paint,village,time}){
   soundIcon();
   return {
     tempo:winter?.tempo,prepared:winter?Promise.all([prepared,winter.prepared]):prepared,sync,get suspended(){return suspended;},
-    ready(){if(moon||winter){switchMode(4);return;}switchMode(0);sounds.ambient();read([0,1,2,3],true);},
-    stop(){winter?.stop();moon?.stop();stop();sounds.shutdown();},
+    ready(){if(moon||winter||farm){switchMode(4);return;}switchMode(0);sounds.ambient();read([0,1,2,3],true);},
+    stop(){farm?.stop();winter?.stop();moon?.stop();stop();sounds.shutdown();},
     dispose(){
-      winter?.dispose();moon?.dispose();garden?.dispose();controls.abort();clearTimeout(toastTimer);sounds.shutdown();
+      farm?.dispose();winter?.dispose();moon?.dispose();garden?.dispose();controls.abort();clearTimeout(toastTimer);sounds.shutdown();
       layer.classList.remove('wordless','blind','verseReady','cinematic');
     }
   };

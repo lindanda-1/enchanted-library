@@ -130,6 +130,10 @@ def lesson(browser, url, mobile, capture):
             press('#modes button',3)
             press('#goStudy')
             press('#readAll')
+        if key=='fields':
+            press('#farmTitle')
+            press('[data-farm=study]')
+            press('#readAll')
         if key=='ice':
             expect(loc('#winter')).to_be_visible()
             press('#iceLearn')

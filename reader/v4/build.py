@@ -148,6 +148,12 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     extras['unit-moon.js'] += ("(()=>{'use strict';"+lib+'\nwindow.makeMoon=(...a)=>moonTheatre(...a,'+
         json.dumps(images,separators=(',',':'))+',"'+encode((moon/'ending.mp3').read_bytes())+
         '");window.moonUI=moonUI;})();').encode()
+    farm = HERE/'unit/fields'
+    drawings = {p.stem: 'data:image/webp;base64,'+encode(p.read_bytes()) for p in sorted(farm.glob('*.webp'))}
+    recordings = {p.stem: encode(p.read_bytes()) for p in sorted(farm.glob('*.mp3'))}
+    show = '\n'.join(read(p) for p in [HERE/'poetry/cut/motion.js', *sorted(farm.glob('*.js'))])
+    extras['unit-fields.js'] += ("(()=>{'use strict';"+show+'\nwindow.makeSummer=(...args)=>summerBook(...args,'+
+        json.dumps(drawings)+','+json.dumps(recordings)+');window.farmUI=farmUI;})();').encode()
     winter = HERE/'unit/ice'
     fileset = {k.stem: 'data:image/webp;base64,'+encode(k.read_bytes()) for k in sorted(winter.glob('*.webp'))}
     fileset.update({k.stem: encode(k.read_bytes()) for k in sorted(winter.glob('*.mp3'))})
@@ -174,7 +180,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
             .replace('/* THREE */', read(ROOT / 'vendor/three.min.js'))
             .replace('/* LICENSE */', '/*' + read(ROOT / 'vendor/THREE-LICENSE.txt') + '*/')
             .replace('/* APP */', script))
-    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css')+'\n'+read(garden/'walk.css')+'\n'+read(moon/'night.css')+'\n'+read(winter/'winter.css'))
+    html = html.replace('/* ACTIVITIES */', read(HERE / 'activities.css')+'\n'+read(HERE/'poetry/poem.css')+'\n'+read(HERE/'unit/unit.css')+'\n'+read(HERE/'unit/coach.css')+'\n'+read(garden/'walk.css')+'\n'+read(moon/'night.css')+'\n'+read(winter/'winter.css')+'\n'+read(farm/'fields.css'))
     start, end = html.split('<!-- PAGES -->')
     output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if web:
