@@ -35,3 +35,20 @@ for(let i=0;i<256;i++){
   }
 }
 console.log('256 models × 3 orthographic cameras, screen orientation and occlusion order OK');
+const {fresh,assess,alternative,experiments}=Function(['model','projection','lesson'].map(f=>fs.readFileSync(__dirname+'/'+f+'.js','utf8')).join('\n')+';return {fresh,assess,alternative,experiments}')();
+for(let k=0;k<50;k++)for(let i=0;i<experiments.length;i++){
+  const task=fresh(i,k);
+  assert.equal(validate(task.list),'');
+  if(task.target){
+    assert(!assess(task,task.list).match);
+    assert(assess(task,task.target).match);
+    const shifted=task.target.map(([x,h,z])=>[x-1,h,z-1]);
+    assert(assess(task,shifted).match);
+    if(i===1)assert(assess(task,alternative(task,task.target)).match);
+  }
+}
+const lesson=fresh(2),mirror=[[2,0,3],[3,0,3],[3,0,2]];
+assert(!assess(lesson,mirror).match);
+assert(assess(lesson,mirror).diff.slice(0,2).every(d=>d.ok));
+assert(!assess(fresh(1),[[1,0,2],[2,0,2],[3,0,2],[1,1,2]]).match);
+console.log('250 exercises, alternative solutions, equal-count counterexamples and page 2 verified');
