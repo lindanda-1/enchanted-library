@@ -50,7 +50,7 @@ function diagram(i,current,target,grid,marked,large=false){
   for(const [x,y] of coords){
     const k=key([x,y]),ray=current.get(k),good=target?.has(k);
     const active=ray?.some(p=>marked.has(key(p)));
-    const kind=active?'lit':!ray?'need':target&&!good?'extra':'in';
+    const kind=!ray?'need':target&&!good?'extra':active?'lit':'in';
     svg+='<g class="'+kind+'" data-ray="'+i+':'+k+'"><title>'+(!ray?'还缺这一格':'这一格对应 '+ray.length+' 块')+'</title><rect x="'+(cx(x)+.025)+'" y="'+(cy(y)+.025)+'" width=".95" height=".95" rx=".085"/>';
     if(large&&ray)svg+='<text x="'+(cx(x)+.5)+'" y="'+(cy(y)+.67)+'" fill="#fff" font-size=".46" text-anchor="middle" stroke="none">'+ray.length+'</text>';
     svg+='</g>';

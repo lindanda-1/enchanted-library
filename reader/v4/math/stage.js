@@ -21,8 +21,29 @@ function makeStage(T,host,api,reduced){
     core.addScaledVector(normal,.056);
     pos.setXYZ(i,...core.toArray());norm.setXYZ(i,...normal.toArray());
   }
-  const colors=[0x408ffa,0xffae39,0x18b9a1,0x8c68db,0xff6571,0x8aabce];
-  const mats=colors.map(color=>own(new T.MeshStandardMaterial({color,roughness:.36,metalness:.04})));
+  // On large builds the bevel is smaller than a few pixels. Keep the same
+  // cell bounds, but draw its fine border in UV space on twelve triangles.
+  let dense;
+  function lowDetail(){
+    if(dense)return dense;
+    const tile=document.createElement('canvas');tile.width=tile.height=128;
+    const g=tile.getContext('2d');
+    for(const [i,ink] of ['#b9b9b9','#cccccc','#eeeeee','#ffffff'].entries()){
+      g.fillStyle=ink;g.fillRect(i,i,128-i*2,128-i*2);
+    }
+    const texture=own(new T.CanvasTexture(tile));texture.colorSpace=T.SRGBColorSpace;
+    const box=own(new T.BoxGeometry(1,1,1)),surface=own(new T.MeshLambertMaterial({map:texture}));
+    const shellGeo=own(new T.BufferGeometry());
+    for(const [name,stride] of [['position',3],['normal',3],['color',3],['uv',2]]){
+      const attr=new T.BufferAttribute(new Float32Array(SIZE**3*36*stride),stride);
+      shellGeo.setAttribute(name,attr.setUsage(T.DynamicDrawUsage));
+    }
+    const shell=new T.Mesh(shellGeo,own(new T.MeshLambertMaterial({map:texture,vertexColors:true})));
+    shell.frustumCulled=false;root.add(shell);
+    dense={box,surface,shell};
+    return dense;
+  }
+  const colors=[0x408ffa,0xffae39,0x18b9a1].map(c=>new T.Color(c));
   const shade=own(new T.MeshStandardMaterial({color:0x7ca6d9,transparent:true,opacity:.16,depthWrite:false}));
   const preview=own(new T.MeshBasicMaterial({color:0x13ba93,transparent:true,opacity:.58,depthWrite:false}));
   const ghost=new T.Mesh(geometry,preview);ghost.visible=false;
@@ -30,7 +51,8 @@ function makeStage(T,host,api,reduced){
     own(new T.LineBasicMaterial({color:0x12438d})));frame.visible=false;
   scene.add(ghost,frame);
   const root=new T.Group();scene.add(root);
-  const solid=own(new T.InstancedMesh(geometry,mats[0],SIZE**3*2));
+  const solid=own(new T.InstancedMesh(geometry,own(new T.MeshStandardMaterial({roughness:.34,metalness:.05})),SIZE**3*2));
+  const polished=solid.material;
   const glass=own(new T.InstancedMesh(geometry,shade,SIZE**3*2));
   const matrix=new T.Matrix4();
   for(const m of [solid,glass]){m.frustumCulled=false;m.count=0;root.add(m);}
@@ -40,7 +62,11 @@ function makeStage(T,host,api,reduced){
   map.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());
   const board=new T.Mesh(own(new T.PlaneGeometry(8,8)),own(new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})));
   board.rotation.x=-PI/2;board.position.y=-.003;board.renderOrder=-2;root.add(board);
+  let lastGround='';
   function paintGround(list,grid){
+    const signature=String(grid)+list.filter(p=>!p[1]).map(key).join('/');
+    if(signature===lastGround)return;
+    lastGround=signature;
     const g=ctx;g.setTransform(128,0,0,128,512,512);g.clearRect(-4,-4,8,8);
     if(grid){
       g.fillStyle='#ffffffa8';g.fillRect(-3,-3,6,6);g.strokeStyle='#adc4dd';g.lineWidth=.011;
@@ -60,15 +86,19 @@ function makeStage(T,host,api,reduced){
   }
   let width=1,height=1,yaw=.64,pitch=.52,zoom=1,panX=0,panY=0,span=6,animation=0,raf=0,stopped=false;
   let state,points=[],target=V(0,.8,0),side=null,pose='iso';
-  function draw(){
-    raf=0;if(stopped||!width||!height)return;
-    const ratio=width/height,half=Math.max(span*.5,(side?7.7:span*.69)/ratio)/zoom;
+  function updateCamera(){
+    if(!width||!height)return;
+    const ratio=width/height,half=Math.max(span*.5,(side?7.7:span*.745)/ratio)/zoom;
     Object.assign(camera,{left:-half*ratio-panX*half,right:half*ratio-panX*half,
       top:half-panY*half,bottom:-half-panY*half});
     camera.updateProjectionMatrix();
     camera.position.copy(target).add(V(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(30));
     camera.up.set(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch));
     camera.lookAt(target);camera.updateMatrixWorld();
+  }
+  function draw(){
+    raf=0;if(stopped||!width||!height)return;
+    updateCamera();
     gl.render(scene,camera);
     for(const [sel,x,z] of [['.m-front',0,3.71],['.m-left',-3.74,0]]){
       const label=host.querySelector(sel);if(!label)continue;
@@ -76,6 +106,28 @@ function makeStage(T,host,api,reduced){
       label.hidden=!state?.grid||side||pitch<.24||Math.abs(pt.x)>.9||Math.abs(pt.y)>.92||Math.cos(yaw-.64)<.3;
       label.style.left=(pt.x+1)*50+'%';label.style.top=(1-pt.y)*50+'%';
     }
+  }
+  // Omit buried faces on dense intact builds. The instanced cells still
+  // provide exact picking and are shown again when layers separate.
+  function updateShell(){
+    const {shell,box}=dense,base=box.attributes,out=shell.geometry.attributes;
+    const cells=new Set(points.map(cell=>key(cell.p))),color=new T.Color();
+    let v=0;
+    for(const {p,center,i} of points){
+      solid.getColorAt(i,color);
+      for(let f=0;f<6;f++){
+        const neighbor=p.slice();neighbor[f>>1]+=f%2?-1:1;
+        if(cells.has(key(neighbor)))continue;
+        for(let k=0;k<6;k++){
+          const j=box.index.getX(6*f+k);
+          out.position.setXYZ(v,center.x+base.position.getX(j),center.y+base.position.getY(j),center.z+base.position.getZ(j));
+          out.normal.copyAt(v,base.normal,j);out.uv.copyAt(v,base.uv,j);
+          out.color.setXYZ(v++,color.r,color.g,color.b);
+        }
+      }
+    }
+    shell.geometry.setDrawRange(0,v);
+    for(const attr of Object.values(out))attr.needsUpdate=true;
   }
   function invalidate(){if(!raf&&!stopped)raf=requestAnimationFrame(draw);}
   function resize(){
@@ -87,9 +139,13 @@ function makeStage(T,host,api,reduced){
     state=s;solid.count=glass.count=0;points=[];frame.visible=ghost.visible=false;
     side=s.other;const away=side?3.8:0;
     const {span:d}=bounds(s.list);
-    span=Math.max(5.85,d[1]+2.3,Math.max(d[0],d[2])*1.3)+s.gap*4;
+    span=Math.max(6.2,d[1]+2.5,Math.max(d[0],d[2])*1.4)+s.gap*4;
     target.y=pose==='top'?0:Math.max(.64,d[1]*.42);
-    board.visible=!side&&s.show;paintGround(s.list,s.grid);
+    const lod=s.list.length>36?lowDetail():null;
+    solid.geometry=glass.geometry=lod?lod.box:geometry;
+    solid.material=lod?lod.surface:polished;
+    board.visible=!side&&s.show;
+    if(board.visible)paintGround(s.list.filter(p=>!s.hidden.has(key(p))&&p[s.cut]<=s.layer),s.grid);
     function add(list,offset,other){
       for(const p of list){
         const id=key(p);
@@ -100,8 +156,8 @@ function makeStage(T,host,api,reduced){
         const mark=!other&&(s.mark.has(id)||id===s.selected);
         const m=s.glass&&!mark&&!other?glass:solid;
         if(m===solid){
-          const shadeId=mark?1:other?2:p[1]?1:0;
-          m.setColorAt(m.count,mats[shadeId].color);
+          const shadeId=mark?1:other?2:p[1]&&!s.mark.size?1:0;
+          m.setColorAt(m.count,colors[shadeId]);
         }
         m.setMatrixAt(m.count++,matrix.makeTranslation(...center.toArray()));
         if(!other){
@@ -111,13 +167,18 @@ function makeStage(T,host,api,reduced){
       }
     }
     if(s.show){add(s.list,-away,false);if(side)add(side,away,true);}
+    solid.visible=!(lod&&!s.gap&&!s.glass&&!side&&s.show);
+    if(dense){
+      dense.shell.visible=!solid.visible;
+      if(dense.shell.visible)updateShell();
+    }
     for(const m of [solid,glass]){
       m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
       m.computeBoundingSphere();
     }
     invalidate();
   }
-  solid.material=own(new T.MeshStandardMaterial({color:0xffffff,roughness:.34,metalness:.05}));
+
   function cancel(){cancelAnimationFrame(animation);}
   function moved(){
     if(side)sync(state);
@@ -138,6 +199,8 @@ function makeStage(T,host,api,reduced){
   }
   function hit(e,drop=false,from=null){
     if(!state.show||side)return {};
+    // Ray casting uses the latest transform, even between animation frames.
+    if(raf)updateCamera();
     const box=canvas.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-box.left)*2/width-1,y:1-(e.clientY-box.top)*2/height},camera);
     const hits=ray.intersectObjects([solid,glass],false);
