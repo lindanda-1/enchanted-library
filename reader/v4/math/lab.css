@@ -137,7 +137,8 @@ td{padding:5px 10px;border:1px solid #c7dbeb;background:#eaf4ff}
 .projection>button{right:2px;top:1px}
 .notice,.compareEnd{left:50%}.notice{top:88px}.compareEnd{bottom:85px}
 .sideTag{top:23%;right:0}.sideTag b,.m-left,.m-front{background:var(--paper);border-radius:12px;padding:3px 9px}
-.foldTools .tools,.onlyMaps #space,.onlyMaps .tools,.onlyMaps .camera,.onlyMaps .zoom{display:none}
+.onlyMaps #space{visibility:hidden}
+.foldTools .tools,.onlyMaps .tools,.onlyMaps .camera,.onlyMaps .zoom{display:none}
 .onlyMaps .projections{width:90%;right:5%;height:45%;bottom:23%}
 @media(max-width:1150px),(max-height:670px){
  .miniTask{top:72px}.topbar{left:12px;top:134px}
@@ -173,5 +174,16 @@ td{padding:5px 10px;border:1px solid #c7dbeb;background:#eaf4ff}
  .tools{top:65px;right:8px;transform:none;max-height:calc(100% - 165px)}
  .zoom{left:8px;bottom:133px;flex-direction:row}
  .projections{height:86px;bottom:8px;right:8px}.topbar{top:75px}
+}
+
+.classic{position:absolute;top:16px;left:16px;padding:12px;z-index:3;width:min(300px,36vw)}
+.classic p{font-size:14px;margin:6px 0}.classic button{font-size:13px}
+#positions button{border:1px solid #dce1d7;margin:2px}
+.practising :is(.mini,.miniTask,.tools,.compareEnd,.topbar,.zoom,.head button:not(.back),.head .sep,.head .end,.projection>button){display:none}
+.practising .projection .mx-map{pointer-events:none}
+@media(max-width:760px){
+ .classic{top:62px;left:8px;width:calc(100% - 16px);padding:7px}
+ .classic p{font-size:12px}.classic button{font-size:12px;padding:0 5px}
+ .practising .camera{bottom:110px}.practising .projections{bottom:6px}
 }
 

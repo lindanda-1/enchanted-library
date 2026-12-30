@@ -14,7 +14,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     t.on('console',lambda m:errors.append(m.text[:110]) if m.type=='error' else None)
     dev=t.context.new_cdp_session(t)
     url=f'http://127.0.0.1:{srv.server_port}/#math'
-    board=t.locator('#space canvas')
+    board=t.locator('#space')
     t.goto(url)
     board.wait_for()
     for n in [6,216]:
@@ -28,7 +28,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
             t.reload();board.wait_for()
         assert t.locator('#metrics b').first.inner_text()==str(n)
         frames=board.evaluate("""async c=>{
-            const gl=c.getContext('webgl2')||c.getContext('webgl');
+            const canvas=document.getElementById('scene');
+            const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
             const ext=gl.getExtension('WEBGL_debug_renderer_info');
             const times=[];
             for(let i=0;i<40;i++){
@@ -46,7 +47,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     assert t.locator('#metrics b').first.inner_text()=='216'
     heap=[]
     for i in range(18):
-        t.click('[data-do=exit]');t.wait_for_selector('#space canvas',state='detached')
+        t.click('[data-do=exit]');t.wait_for_selector('#space',state='detached')
         t.wait_for_timeout(180)
         dev.send('HeapProfiler.collectGarbage')
         heap.append(round(dev.send('Runtime.getHeapUsage')['usedSize']/1048576,2))

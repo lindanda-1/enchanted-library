@@ -50,9 +50,11 @@ function paperExtension(T,bridge,anchor,geometry,own){
   beam(2.46,-.058,0,1.1,.097,6,enamel);
   beam(2.46,-.013,0,1.1,.017,6,own(new T.MeshStandardMaterial({color:0xc8e2d6})));
   // The spare block is draggable but not counted in the pupil's construction.
-  const stock=object(group,geometry,own(new T.MeshStandardMaterial({color:0x48bca5,roughness:.36})),1.423,u/2,-.31);
+  const stock=object(group,geometry,own(new T.MeshStandardMaterial({color:0x48bca5,roughness:.36})),1.42,u/2,.28);
   stock.name='Math3D.Supply';stock.rotation.y=.18;
   stock.castShadow=stock.receiveShadow=true;
+  const plus=own(new T.MeshBasicMaterial({color:0xfff9e4}));
+  for(const [w,d] of [[.45,.08],[.08,.45]])object(stock,box,plus,0,.502,0).scale.set(w,.007,d);
   const ink=document.createElement('canvas');ink.width=ink.height=96;
   const g=ink.getContext('2d');
   g.shadowBlur=9;g.shadowColor='#24170f';g.fillStyle='#24170f';g.fillRect(16,16,64,64);

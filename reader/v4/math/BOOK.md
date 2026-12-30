@@ -28,3 +28,7 @@ activities.js / css、desk.js、math/app.js、stage.js、lab.css 传入原 stage
 ## 04 · 从纸面展开
 
 build.py、activities.js、math/app.js、stage.js、新增 paper.js。沿原镜头展开，积木分批升起，网格与带支脚的边框随后展开。借用原方向光，曲面接影使用原叶片顶点缓冲，桌面用深度面和透明阴影材质。Chromium 通过 Playwright 时钟推进实际帧，04-rise5/8/11/14/20；5 个时点 gl.domElement.id 为 scene、父节点为 reading，1024 阴影图已生成。退出恢复 8–9 并释放节点、还原阴影开关。桌边备用块竖屏有裁切，待调整。
+
+## 05 · 数学操作
+
+math/input.js、paper.js、stage.js、app.js、layout.js、lab.css、activities.js、lessons.js、test_reader.py、test_math.py、math/probe.py、bench.py。桌面绿色加号块直接拖取，数学坐标仍为整数，旧五位置挑战共用原实验场。测试探针只在浏览器测试中捕获实际挂载参数。node math/test.cjs 验证 256 组 × 三方向、250 道变式。390×844 触控模拟跑通五实验、拖放、双指、拆解、保存和重进三次。桌面五实验至讲解通过，退出断言使用了隐藏控件的 innerText，改为比对原始 textContent 后安排全量复测。

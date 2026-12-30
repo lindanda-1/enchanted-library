@@ -23,7 +23,7 @@ function gem(large=false){
    (large?'':'<path stroke="white" stroke-width="2" d="M1 12 21 23 41 12M21 23v21M11 6l20 11v10L11 38V17L31 6M1 22l20 11 20-11"/>')+'</svg>';
 }
 function btn(id,title,symbol='',cls='',short=false){
-  return '<button data-do="'+id+'" class="'+cls+'" title="'+title+'" aria-label="'+title+'">'+
+  return '<button '+(id==='exit'?'id="backPage" ':'')+'data-do="'+id+'" class="'+cls+'" title="'+title+'" aria-label="'+title+'">'+
    (symbol?icon(symbol):'')+(short?'':'<span>'+title+'</span>')+'</button>';
 }
 const ib=(a,b,c,d)=>btn(a,b,c,d,true);
@@ -53,7 +53,7 @@ function layout(){
         <div class="sideTag" hidden><b>我的模型</b><b>另一种摆法</b></div>
         <div class="compareEnd" hidden>${btn('restore','回到我的模型','back')}</div>
         <div class="zoom card">${ib('plus','放大','plus')}${ib('minus','缩小','minus')}${ib('reset','复位视角','target')}</div>
-        <div class="camera card">${['立体','正面','左面','上面'].map((s,i)=>btn('view'+i,s,i?'':'cube')).join('')}</div>
+        <div id="views" class="camera card">${['立体','正面','左面','上面'].map((s,i)=>btn('view'+i,s,i?'':'cube')).join('')}</div>
         <div class="tools card"><button data-do="stock" title="拖出积木或点按添加">${gem(true)}<span>积木库</span></button>
           ${[['orbit','旋转','rotate'],['add','添加','plus'],['move','移动','move'],['delete','删除','erase'],['split','拆解','split'],['more','更多','more']].map(x=>btn(...x)).join('')}
         </div>
@@ -61,6 +61,12 @@ function layout(){
       </div>
       <div class="projections"></div>
       <div class="miniTask"></div>
+      <section class="classic card" hidden>
+        <strong>把第 4 块藏起来</strong>　<small id="found"></small>
+        <p id="answer" aria-live="polite"></p>
+        <div id="positions">${['左后方','中间后方','右后方','中间上方','最右侧'].map((s,i)=>btn('spot'+i,s)).join('')}</div>
+        ${btn('again','重新摆放','rotate')}${btn('resume','回到实验','back')}
+      </section>
     </div>
     <div id="pop" hidden><div class="panel card"><div class="section"><strong></strong>${ib('close','关闭','close')}</div><div class="content"></div></div></div>
   </div>`;

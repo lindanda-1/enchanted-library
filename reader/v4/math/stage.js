@@ -92,7 +92,7 @@ function makeStage(T,host,api,reduced,bridge){
     }
     g.restore();map.needsUpdate=true;
   }
-  let width=1,height=1,yaw=.64,pitch=.52,zoom=1,panX=0,panY=0,span=6,animation=0,raf=0,stopped=false;
+  let width=1,height=1,yaw=.64,pitch=.54,zoom=1,panX=0,panY=0,span=6,animation=0,raf=0,stopped=false;
   let state,points=[],target=V(0,.8,0),side=null,pose='iso';
   const ease=v=>clamp(v)**2*(3-2*clamp(v));
   let opening=reduced?1:0,progress=opening,liftFrame=0,closing=false;
@@ -129,7 +129,7 @@ function makeStage(T,host,api,reduced,bridge){
     const turn=reading.getWorldQuaternion(new T.Quaternion());
     direction.applyQuaternion(turn);up.applyQuaternion(turn);
     camera.up.set(0,1,0);
-    windowView.frame(opening,0,.45,{defer:true,offset:.61,y:centerY});
+    windowView.frame(opening,0,.45,{defer:true,verse:true,offset:.61,y:centerY});
     if(opening<1)bridge.readView();
     const r=4.35,oldShift=camera.projectionMatrix.elements[9];
     const pos=aim.clone().addScaledVector(direction,r);
@@ -217,6 +217,7 @@ function makeStage(T,host,api,reduced,bridge){
           m.setColorAt(m.count,colors[shadeId]);
         }
         const rise=ease((progress-.08-.34*index/Math.max(1,list.length-1)-.048*p[1])/.31);
+        if(!rise)continue;
         const h=progress===1?center.y:(center.y-.5)*rise+.5*rise-.03*(1-rise);
         m.setMatrixAt(m.count++,matrix.makeScale(.85+.15*rise,Math.max(.0001,rise),.85+.15*rise).setPosition(center.x,h,center.z));
         if(!other){
@@ -240,12 +241,13 @@ function makeStage(T,host,api,reduced,bridge){
 
   function cancel(){cancelAnimationFrame(animation);}
   function moved(){
-    if(side||progress===1)sync(state);
+    if(side)sync(state);
+    else extension.show(1,state.show&&!state.gap&&pose!=='front'&&pose!=='left');
     invalidate();
   }
   function view(id,instant=false){
     cancel();pose=id;
-    const angles={iso:[.64,.52],front:[0,0],left:[-PI/2,0],top:[0,PI/2]};
+    const angles={iso:[.64,.54],front:[0,0],left:[-PI/2,0],top:[0,PI/2]};
     const [a,b]=angles[id],start=performance.now(),from=yaw,up=pitch;
     const arc=Math.atan2(sin(a-from),cos(a-from));zoom=1;panX=panY=0;
     const tick=now=>{
@@ -266,6 +268,10 @@ function makeStage(T,host,api,reduced,bridge){
     ray.set(origin,V(x,y,1).unproject(camera).sub(origin).normalize());
     anchor.updateWorldMatrix(true,true);
     const hits=ray.intersectObjects([solid,glass],false);
+    if(!drop&&extension.stock.visible){
+      const spare=ray.intersectObject(extension.stock,false)[0];
+      if(spare&&(!hits.length||spare.distance<hits[0].distance))return {stock:true};
+    }
     for(const h of hits){
       const cell=points.find(v=>v.m===h.object&&v.i===h.instanceId);
       if(!cell||from&&key(cell.p)===key(from))continue;

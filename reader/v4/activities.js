@@ -132,17 +132,13 @@ async function openMath(){
   const current=book;
   try{
     const before=pages;
-    await Promise.all([loadMath(),windowView.prepare()]);
+    await Promise.all([loadMath(),windowView.preparePoem()]);
     if(current!==book||before!==pages||workshop.open||busy||drag)return;
     const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
     root.innerHTML='<style>'+window.Math3D.css+'</style>'+window.Math3D.layout();
     const bridge=mathBook();
     workshop.replaceChildren(host);workshop.showModal();
-    disposeActivity=window.Math3D.mount({root,bridge,T:THREE,reduced:reduced.matches,exit:leaveActivity,
-      classic(){
-        disposeActivity?.();disposeActivity=null;
-        openBlocks();
-      }});
+    disposeActivity=window.Math3D.mount({root,bridge,T:THREE,reduced:reduced.matches,exit:leaveActivity});
   }catch(error){
     activeMath?.restore();console.error(error);leaveActivity();message('数学实验室打开失败，请稍后重试。');
   }

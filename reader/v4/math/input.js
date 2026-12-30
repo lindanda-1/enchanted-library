@@ -9,7 +9,7 @@ function bindGestures(stage,stock,api,signal){
   function begin(e){
     if(e.button>2)return;
     e.preventDefault();
-    const warehouse=e.currentTarget===stock;
+    const warehouse=e.currentTarget===stock||(!down.size&&e.button===0&&!e.shiftKey&&stage.hit(e).stock);
     if(warehouse)api.tool('add');
     stage.canvas.focus({preventScroll:true});
     e.currentTarget.setPointerCapture(e.pointerId);

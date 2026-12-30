@@ -7,6 +7,9 @@ from threading import Thread
 import shutil
 from playwright.sync_api import sync_playwright, expect
 from test_web import QuietHandler
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent/'math'))
+from probe import PROBE
 
 
 def visit(browser, origin, w, h, capture):
@@ -25,7 +28,7 @@ def visit(browser, origin, w, h, capture):
         e=active.first if active.count() else loc(f'[data-do="{cmd}"]:visible').first
         e.tap() if mobile else e.click()
     def lesson(i):
-        if mobile: act('catalog')
+        act('catalog')
         act('lesson'+str(i))
     def shot(name):
         if capture:
@@ -54,13 +57,24 @@ def visit(browser, origin, w, h, capture):
         else:
             t.mouse.move(*start);t.mouse.down();t.mouse.move(*end,steps=7);t.mouse.up()
     dev=ctx.new_cdp_session(t)
+    t.add_init_script(PROBE)
     t.goto(origin+'#math')
-    board=loc('#space canvas')
+    board=loc('#space')
     board.wait_for()
     count(6)
     assert [loc('.projection').nth(i).locator('rect').count() for i in range(3)]==[4,3,5]
-    original=t.inner_text('#number')
+    original=t.text_content('#number')
+    assert loc('#space canvas').count()==0
+    sync()
+    assert t.evaluate("""()=>inspectBook.gl.domElement===document.querySelector('#scene')&&
+      inspectBook.reading.getObjectByName('Math3D.BookAnchor').parent===inspectBook.reading&&
+      !!inspectBook.sun.shadow.map""")
     shot('lab')
+    supply=t.evaluate('projectCell(0,0,0,true)')
+    dest=t.evaluate('projectCell(2.5,0,1.5)')
+    drag(supply,dest);count(7)
+    shot('desk-drag')
+    act('undo');count(6);act('orbit')
     act('guess6')
     expect(loc('.camera .chosen')).to_have_text('左面')
     count(6)
@@ -89,8 +103,10 @@ def visit(browser, origin, w, h, capture):
     lesson(1)
     act('view3');sync()
     # Aim at the centre of (3,0,2) in the exact overhead camera.
-    box=board.bounding_box()
-    cell=min(box['height']/6.2,box['width']/(6.2*1.49))
+    x,y=t.evaluate('projectCell(0,0,0)')
+    cell=t.evaluate('projectCell(1,0,0)[0]')-x
+    assert abs(t.evaluate('projectCell(0,1,0)[0]')-x)<.001
+    assert abs(t.evaluate('projectCell(0,0,1)[1]')-y-cell)<.001
     drag(center(loc('[data-do=stock]')),(x+cell*.5,y-cell*.5))
     count(4)
     sync();act('verify')
@@ -139,12 +155,13 @@ def visit(browser, origin, w, h, capture):
     act('close');act('coach');act('demo');sync();act('restore');count(4)
     act('coach');act('method');act('restore')
     act('exit');expect(loc('#workshop')).not_to_be_visible()
-    assert t.inner_text('#number')==original
+    assert t.text_content('#number')==original
     act_count=0
     for _ in range(3):
         t.click('#activity');board.wait_for();count(4)
-        assert loc('#space canvas').count()==1
-        act('exit');expect(loc('#space canvas')).to_have_count(0)
+        assert loc('#space').count()==1 and loc('#space canvas').count()==0
+        act('exit');expect(loc('#space')).to_have_count(0)
+        assert t.evaluate("!inspectBook.reading.getObjectByName('Math3D.BookAnchor')&&!inspectBook.gl.shadowMap.enabled")
         act_count+=1
     assert sum(u.endswith('/math3d.js') for u in requests)==1
     assert all(u.startswith(origin) for u in requests)

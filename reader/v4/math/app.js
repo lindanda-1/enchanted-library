@@ -1,4 +1,4 @@
-function mount({root,bridge,T,reduced,exit,classic}){
+function mount({root,bridge,T,reduced,exit}){
   const $=selector=>root.querySelector(selector),all=selector=>[...root.querySelectorAll(selector)];
   const lab=$('.lab'),pop=$('#pop'),abort=new AbortController(),signal=abort.signal;
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal});
@@ -225,8 +225,24 @@ function mount({root,bridge,T,reduced,exit,classic}){
       p.map((v,i)=>'<label>'+'xyz'[i]+' <input type="number" min="0" max="5" step="1" value="'+v+'"></label>').join('')+
       '</div><div class="actions">'+btn('put','放一块','plus')+btn('take','移除一块','minus')+'</div>');
   }
+  // Use a temporary fourth block. No write to any of the five saved tasks.
+  const found=new Set();
+  function classic(i=3,reset=false){
+    close();clearEffects();op='orbit';
+    lab.classList.add('practising');$('.classic').hidden=false;
+    if(reset){task=fresh(1);found.clear();look(0);}
+    const p=[[2,0,2],[3,0,2],[4,0,2],[3,1,3],[5,0,3]][i];
+    demoList=[...line3,p];state.mark.add(key(p));refresh();
+    const hidden=report.current[0].size===3;
+    if(hidden)found.add(i);
+    $('#answer').textContent=reset?'把金色积木放在哪里，正面仍是三个方格？':hidden?
+      found.size===3?'三种都找到了！只看正面，分不出前后深度。':'藏住了！换到上面，看看它在哪一列。':'正面有四格。试试让两块在同一条视线上。';
+    $('#found').textContent='已找到 '+found.size+' / 3';
+    all('#positions button').forEach((el,j)=>el.classList.toggle('chosen',j===i));
+  }
   function handle(cmd){
     const k=Number(cmd.slice(-1));
+    if(/^spot/.test(cmd))return classic(k);
     if(/^lesson/.test(cmd))return choose(k);
     if(/^view/.test(cmd)){close();state.show=true;refresh();look(k);return;}
     if(/^guess/.test(cmd))return verify(Number(cmd.slice(5)));
@@ -243,7 +259,8 @@ function mount({root,bridge,T,reduced,exit,classic}){
     }
     switch(cmd){
       case 'exit':stage.unfold(exit);break;
-      case 'classic':classic();break;
+      case 'classic':case 'again':classic(3,true);break;
+      case 'resume':lab.classList.remove('practising');$('.classic').hidden=true;choose(id);break;
       case 'close':close();break;
       case 'collapse':lab.classList.toggle('collapsed');break;
       case 'foldTools':{
@@ -322,7 +339,7 @@ function mount({root,bridge,T,reduced,exit,classic}){
   on(lab,'keydown',e=>{
     if(e.target.matches('input'))return;
     const k=e.key;
-    if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();handle(e.shiftKey?'redo':'undo');return;}
+    if(!lab.classList.contains('practising')&&(e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();handle(e.shiftKey?'redo':'undo');return;}
     if(!pop.hidden)return;
     const arrows={ArrowUp:[0,.1],ArrowDown:[0,-.1],ArrowLeft:[-.14,0],ArrowRight:[.14,0]};
     if(arrows[k]){stage.rotate(...arrows[k]);e.preventDefault();}
