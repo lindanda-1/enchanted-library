@@ -32,3 +32,9 @@ build.py、activities.js、math/app.js、stage.js、新增 paper.js。沿原镜�
 ## 05 · 数学操作
 
 math/input.js、paper.js、stage.js、app.js、layout.js、lab.css、activities.js、lessons.js、test_reader.py、test_math.py、math/probe.py、bench.py。桌面绿色加号块直接拖取，数学坐标仍为整数，旧五位置挑战共用原实验场。测试探针只在浏览器测试中捕获实际挂载参数。node math/test.cjs 验证 256 组 × 三方向、250 道变式。390×844 触控模拟跑通五实验、拖放、双指、拆解、保存和重进三次。桌面五实验至讲解通过，退出断言使用了隐藏控件的 innerText，改为比对原始 textContent 后安排全量复测。
+
+## 06 · 镜头、材质和小屏
+
+index.html 更新至拾光书桌 V4.3.1。math/stage.js、paper.js、app.js、lab.css、activities.js 调整，新增 math/test_book.py。正交观察在同一 eye 上过渡，以投影矩阵逆变换拾取。选择后放大，视线随选中块移动。纸上保留教学模型的清晰边缘，窗景沿用 windowView 分层虚化，并未给摄影静物补全体积或做逐像素镜头光圈模拟。模型表面增加细粒纹理，对照组各有支座。竖屏缩短控件间距，横屏保留可滚动工具。
+
+浏览器实测 1280×800 原始书页、正面、左面、上面、经典练习，旋转与位移后验证父子矩阵，三个方向各自沿深度的两点屏幕偏差 < 0.001 CSS 像素。经典练习五个位置均点击，找到三种正确摆法，返回原六块。连续切换 844×390、360×640、390×844 后退出，锚点移除，课本恢复单页。初次 SwiftShader 与其他回归同时运行极慢，增加慢帧时临时降低 WebGL 像素比，停止后恢复原档，SVG 三视图不降采样。

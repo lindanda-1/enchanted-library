@@ -187,3 +187,19 @@ td{padding:5px 10px;border:1px solid #c7dbeb;background:#eaf4ff}
  .practising .camera{bottom:110px}.practising .projections{bottom:6px}
 }
 
+@media(max-width:760px) and (max-height:720px) and (orientation:portrait){
+ .miniTask{bottom:5px}.projections{bottom:61px;height:84px}
+ .tools{bottom:149px}.camera,.zoom{bottom:210px}
+ .compareEnd{bottom:260px}
+ .topbar{top:111px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .head{right:8px;left:auto;top:6px}.mini{top:6px;left:8px}
+ .topbar{top:60px;left:8px}.topbar .only span{display:none}
+ .tools{top:57px;right:8px;left:auto;bottom:auto;max-height:calc(100% - 151px);flex-direction:column}
+ .tools button,.tools [data-do=stock]{min-width:46px}
+ .miniTask{width:auto;max-width:48%;bottom:5px;top:auto;left:8px;transform:none}
+ .projections{width:48%;left:auto;right:7px;bottom:5px;height:84px}
+ .camera{left:8px;bottom:68px;right:auto}.zoom{display:none}
+ .compareEnd{bottom:94px}
+}

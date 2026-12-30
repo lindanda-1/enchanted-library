@@ -2,6 +2,27 @@ function makeStage(T,host,api,reduced,bridge){
   const {sin,cos,PI}=Math,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const {scene,camera,gl,reading,leaves,sun,windowView}=bridge;
   const canvas=host;
+  const ctxGL=gl.getContext(),gpu=ctxGL.getExtension('WEBGL_debug_renderer_info');
+  bridge.software=!!gpu&&/swiftshader|llvmpipe/i.test(ctxGL.getParameter(gpu.UNMASKED_RENDERER_WEBGL));
+  // Keep UI and exact vector diagrams at device resolution during a gesture.
+  // Only reduce fill rate on slow frames; restore the reader buffer at rest.
+  let low=false,settle=0,previous=0,lag=0;
+  function qualityDuringMotion(){
+    const now=performance.now(),delta=now-previous;
+    previous=now;
+    if(delta>45&&delta<250)lag++;
+    else if(delta>260||delta<26)lag=0;
+    if(!low&&(bridge.software||lag>2)){
+      const ratio=(bridge.software?430:1100)/Math.max(width,height);
+      if(ratio<gl.getPixelRatio()){gl.setPixelRatio(ratio);low=true;}
+    }
+    if(!low)return;
+    clearTimeout(settle);
+    settle=setTimeout(()=>{
+      if(stopped)return;
+      bridge.restoreSize();low=false;invalidate();
+    },bridge.software?460:190);
+  }
   canvas.tabIndex=0;canvas.setAttribute('aria-label','三维实验台。方向键旋转，按加减键缩放。');
   const V=(...p)=>new T.Vector3(...p),ray=new T.Raycaster(),floor=new T.Plane(V(0,1,0),0);
   const anchor=new T.Group(),unit=.207;
@@ -60,6 +81,16 @@ function makeStage(T,host,api,reduced,bridge){
   const root=new T.Group();root.name='Math3D.Blocks';anchor.add(root,ghost,frame);
   const solid=own(new T.InstancedMesh(geometry,own(new T.MeshStandardMaterial({roughness:.34,metalness:.05})),SIZE**3*2));
   const polished=solid.material;
+  // Deterministic matte grain, small enough to preserve the flat teaching faces.
+  const grain=new Uint8Array(128*128*4);
+  let seed=79;
+  for(let i=0;i<grain.length;i+=4){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    grain[i]=grain[i+1]=grain[i+2]=242+(seed>>>28)*.85;grain[i+3]=255;
+  }
+  polished.map=own(new T.DataTexture(grain,128,128));
+  polished.map.generateMipmaps=true;polished.map.minFilter=T.LinearMipMapLinearFilter;
+  polished.map.magFilter=T.LinearFilter;polished.map.needsUpdate=true;
   const glass=own(new T.InstancedMesh(geometry,shade,SIZE**3*2));
   const matrix=new T.Matrix4(),extension=paperExtension(T,bridge,anchor,geometry,own);
   solid.castShadow=solid.receiveShadow=true;
@@ -95,6 +126,8 @@ function makeStage(T,host,api,reduced,bridge){
   let width=1,height=1,yaw=.64,pitch=.54,zoom=1,panX=0,panY=0,span=6,animation=0,raf=0,stopped=false;
   let state,points=[],target=V(0,.8,0),side=null,pose='iso';
   const ease=v=>clamp(v)**2*(3-2*clamp(v));
+  let orthographic=0;
+  const parallel=new T.Matrix4();
   let opening=reduced?1:0,progress=opening,liftFrame=0,closing=false;
   function unfold(close){
     if(closing)return;
@@ -110,6 +143,7 @@ function makeStage(T,host,api,reduced,bridge){
       lab.style.opacity=ease((progress-.63)/.37);
       lab.inert=t<1||!!close;
       lab.dataset.phase=t<1?(close?'return':'growing'):'ready';
+      if(t<1)qualityDuringMotion();
       sync(state);
       if(t<1)liftFrame=requestAnimationFrame(tick);
       else if(close)close();
@@ -120,10 +154,14 @@ function makeStage(T,host,api,reduced,bridge){
   function updateCamera(){
     if(!width||!height)return;
     const portrait=width<=height,short=height<570;
-    const centerY=portrait?.427:short?.48:.47;
-    const ratio=width/height,flat=pose!=='iso'&&pose!=='orbit';
-    const half=Math.max(span*(portrait?.8:short?.94:.87),(side?7.9:flat?3.65:portrait?4.2:6.8)/ratio)*unit/zoom;
-    const aim=anchor.localToWorld(V(side||flat||portrait?0:-.72,pose==='top'?0:target.y,0));
+    const centerY=portrait?clamp(.43-(844-height)*.00022,.36,.43):short?.43:.47;
+    const ratio=width/height,flat=orthographic;
+    const framing=portrait?clamp(4.48+(755-height)*.008,4.48,5.7):6.8;
+    const half=Math.max(span*(portrait?.8:short?1.05:.87),(side?7.9:framing*(1-flat)+3.68*flat)/ratio)*unit/zoom;
+    const aim=anchor.localToWorld(V(side||portrait?0:-.72*(1-flat),pose==='top'?0:target.y,0));
+    if(frame.visible&&!side&&zoom>1&&(pose==='orbit'||pose==='iso')){
+      aim.lerp(anchor.localToWorld(frame.position.clone()),ease((zoom-1)/1.2));
+    }
     const direction=V(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
     const up=V(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch));
     const turn=reading.getWorldQuaternion(new T.Quaternion());
@@ -140,12 +178,15 @@ function makeStage(T,host,api,reduced,bridge){
     camera.aspect=ratio;
     camera.updateProjectionMatrix();
     const m=camera.projectionMatrix;
-    if(flat&&opening===1){
-      m.makeOrthographic(-half*ratio,half*ratio,half,-half,camera.near,camera.far);
-      m.elements[12]=panX/ratio;m.elements[13]=1-2*centerY+panY;
-    }else{
-      m.elements[8]=-panX/ratio*opening;
-      m.elements[9]=oldShift*(1-opening)+(2*centerY-1-panY)*opening;
+    m.elements[8]=-panX/ratio*opening;
+    m.elements[9]=oldShift*(1-opening)+(2*centerY-1-panY)*opening;
+    if(flat){
+      // Match homogeneous w at the pivot; corners stay parallel at the
+      // endpoint, and unprojection uses the very same interpolated matrix.
+      parallel.makeOrthographic(-half*ratio,half*ratio,half,-half,camera.near,camera.far);
+      parallel.elements[12]=panX/ratio;parallel.elements[13]=1-2*centerY+panY;
+      const k=flat*opening;
+      for(let i=0;i<16;i++)m.elements[i]=m.elements[i]*(1-k)/r+parallel.elements[i]*k;
     }
     camera.projectionMatrixInverse.copy(m).invert();camera.updateMatrixWorld();
   }
@@ -185,6 +226,7 @@ function makeStage(T,host,api,reduced,bridge){
   function invalidate(){if(!raf&&!stopped)raf=requestAnimationFrame(draw);}
   function resize(){
     width=host.clientWidth;height=host.clientHeight;
+    if(low){clearTimeout(settle);bridge.restoreSize();low=false;}
     if(width&&height){register();invalidate();}
   }
   bridge.invalidate=resize;
@@ -198,12 +240,14 @@ function makeStage(T,host,api,reduced,bridge){
     const lod=s.list.length>36?lowDetail():null;
     const extend=ease((progress-.62)/.38);
     board.scale.setScalar(extend);board.material.opacity=extend;
-    extension.show(extend,s.show&&!side&&!s.gap&&pose!=='front'&&pose!=='left');
+    extension.show(extend,s.show&&!side&&!s.gap);
+    if(s.practice||pose==='front'||pose==='left')extension.hideStock();
     solid.geometry=glass.geometry=lod?lod.box:geometry;
     solid.material=lod?lod.surface:polished;
     board.visible=!side&&s.show;
     if(board.visible)paintGround(s.list.filter(p=>!s.hidden.has(key(p))&&p[s.cut]<=s.layer),s.grid);
     function add(list,offset,other){
+      if(side)extension.support(+other,list,offset*cos(yaw),-offset*sin(yaw));
       for(const [index,p] of list.entries()){
         const id=key(p);
         if(s.hidden.has(id)||p[s.cut]>s.layer)continue;
@@ -240,21 +284,25 @@ function makeStage(T,host,api,reduced,bridge){
   }
 
   function cancel(){cancelAnimationFrame(animation);}
-  function moved(){
+  function moved(animate=true){
+    if(animate)qualityDuringMotion();
     if(side)sync(state);
-    else extension.show(1,state.show&&!state.gap&&pose!=='front'&&pose!=='left');
+    else extension.show(1,state.show&&!state.gap,false);
+    if(state.practice||pose==='front'||pose==='left')extension.hideStock();
     invalidate();
   }
   function view(id,instant=false){
     cancel();pose=id;
     const angles={iso:[.64,.54],front:[0,0],left:[-PI/2,0],top:[0,PI/2]};
     const [a,b]=angles[id],start=performance.now(),from=yaw,up=pitch;
+    const startFlat=orthographic,endFlat=id==='iso'?0:1;
     const arc=Math.atan2(sin(a-from),cos(a-from));zoom=1;panX=panY=0;
     const tick=now=>{
       const t=instant||reduced?1:clamp((now-start)/375,0,1),f=t*t*(3-2*t);
+      orthographic=startFlat+(endFlat-startFlat)*f;
       yaw=from+arc*f;pitch=up+(b-up)*f;
       if(t===1){yaw=a;pitch=b;}else animation=requestAnimationFrame(tick);
-      moved();
+      moved(t<1);
     };
     tick(start);
   }
@@ -268,7 +316,7 @@ function makeStage(T,host,api,reduced,bridge){
     ray.set(origin,V(x,y,1).unproject(camera).sub(origin).normalize());
     anchor.updateWorldMatrix(true,true);
     const hits=ray.intersectObjects([solid,glass],false);
-    if(!drop&&extension.stock.visible){
+    if(!state.practice&&!drop&&extension.stock.visible){
       const spare=ray.intersectObject(extension.stock,false)[0];
       if(spare&&(!hits.length||spare.distance<hits[0].distance))return {stock:true};
     }
@@ -288,12 +336,18 @@ function makeStage(T,host,api,reduced,bridge){
   }
   function previewCell(p,valid){
     ghost.visible=!!p&&inside(p);
-    if(ghost.visible){ghost.position.set(p[0]-2.5,p[1]+.5,p[2]-2.5);preview.color.set(valid?0x10c79d:0xfd5353);}
+    if(ghost.visible){qualityDuringMotion();ghost.position.set(p[0]-2.5,p[1]+.5,p[2]-2.5);preview.color.set(valid?0x10c79d:0xfd5353);}
     invalidate();
   }
-  const rotate=(dx,dy)=>{cancel();pose='orbit';yaw+=dx;pitch=clamp(pitch+dy,0,PI/2);moved();api.rotated();};
-  const scale=r=>{zoom=clamp(zoom*r,.48,3.5);invalidate();};
-  const pan=(dx,dy)=>{panX=clamp(panX+2*dx/height,-width/height,width/height);panY=clamp(panY-2*dy/height,-1,1);invalidate();};
+  const rotate=(dx,dy)=>{cancel();pose='orbit';orthographic=0;yaw+=dx;pitch=clamp(pitch+dy,0,PI/2);moved();api.rotated();};
+  const scale=r=>{qualityDuringMotion();zoom=clamp(zoom*r,.48,3.5);invalidate();};
+  const pan=(dx,dy)=>{qualityDuringMotion();panX=clamp(panX+2*dx/height,-width/height,width/height);panY=clamp(panY-2*dy/height,-1,1);invalidate();};
   return {unfold,sync,view,hit,previewCell,rotate,pan,scale,canvas,
-    dispose(){stopped=true;cancel();cancelAnimationFrame(raf);observer.disconnect();cancelAnimationFrame(liftFrame);extension.dispose();pool.forEach(o=>o.dispose());reading.remove(anchor);bridge.restore();}};
+    dispose(){
+      stopped=true;cancel();clearTimeout(settle);if(low)bridge.restoreSize();
+      cancelAnimationFrame(raf);cancelAnimationFrame(liftFrame);
+      observer.disconnect();bridge.invalidate=null;
+      extension.dispose();pool.forEach(o=>o.dispose());
+      reading.remove(anchor);bridge.restore();
+    }};
 }

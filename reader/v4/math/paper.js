@@ -10,7 +10,7 @@ function paperExtension(T,bridge,anchor,geometry,own){
     o.position.set(x,y,z);parent.add(o);return o;
   };
   const u=anchor.scale.x,surface=anchor.position.y;
-  sm.enabled=true;sm.type=T.PCFSoftShadowMap;sm.autoUpdate=false;
+  sm.enabled=true;sm.type=bridge.software?T.BasicShadowMap:T.PCFSoftShadowMap;sm.autoUpdate=false;
   sun.castShadow=true;sun.shadow=old.shadow.clone();
   const shadow=sun.shadow,sz=innerWidth<700?512:1024;
   shadow.mapSize.set(sz,sz);
@@ -44,7 +44,7 @@ function paperExtension(T,bridge,anchor,geometry,own){
   for(const side of [-1,1]){
     beam(0,-.012,side*3,6.05,.032,.042);
     beam(side*3,-.012,0,.042,.032,6);
-    beam(2.76,-reach/2,side*2.78,.24,reach,.24,enamel);
+    beam(2.76,-reach/2-.01,side*2.78,.24,reach-.02,.24,enamel);
     beam(2.76,-reach+.028,side*2.78,.32,.056,.32);
   }
   beam(2.46,-.058,0,1.1,.097,6,enamel);
@@ -61,7 +61,20 @@ function paperExtension(T,bridge,anchor,geometry,own){
   const patch=object(group,own(new T.PlaneGeometry(u*1.48,u*1.48)),own(new T.MeshBasicMaterial({
     map:own(new T.CanvasTexture(ink)),transparent:true,opacity:.52,depthWrite:false})),stock.position.x,.0009,stock.position.z);
   patch.rotation.set(-Math.PI/2,stock.rotation.y,0,'YXZ');
-  function show(t,visible){
+  // Short plinths under both alternatives, so no example floats off the page.
+  const trays=[0,1].map(()=>{
+    const o=object(anchor,box,enamel);o.castShadow=o.receiveShadow=true;o.visible=false;
+    return o;
+  });
+  function support(i,list,dx,dz){
+    const {lo,span}=bounds(list),tray=trays[i];
+    tray.position.set(lo[0]+span[0]/2-3+dx,-reach/2,lo[2]+span[2]/2-3+dz);
+    tray.scale.set(span[0]+.09,reach,span[2]+.09);
+    tray.visible=true;
+  }
+  function show(t,visible,changed=true){
+    if(!changed&&shelf.visible===visible&&stock.visible===visible)return;
+    for(const tray of trays)tray.visible=false;
     sheets.forEach((o,i)=>o.visible=leaves[i].obj.visible);
     shelf.visible=stock.visible=patch.visible=visible&&t>0;
     shelf.scale.set(t,t,t);
@@ -73,5 +86,5 @@ function paperExtension(T,bridge,anchor,geometry,own){
     shadow.dispose();sun.shadow=old.shadow;sun.castShadow=old.cast;
     Object.assign(sm,{enabled:old.enabled,type:old.type,autoUpdate:old.autoUpdate,needsUpdate:true});
   }
-  return {show,stock,dispose};
+  return {show,stock,support,dispose,hideStock(){stock.visible=patch.visible=false;}};
 }

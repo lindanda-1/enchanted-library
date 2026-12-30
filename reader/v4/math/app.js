@@ -87,6 +87,7 @@ function mount({root,bridge,T,reduced,exit}){
     $('.sideTag').hidden=!state.other;
     $('.compareEnd').hidden=!(state.other||demoList||state.gap||state.glass||state.hidden.size||state.layer<SIZE-1||op==='hide');
     $('.compareEnd span').textContent=state.other||demoList?'回到我的模型':'恢复完整';
+    state.practice=lab.classList.contains('practising');
     syncTools();projections();stage.sync(state);
   }
   function syncTools(){
@@ -94,7 +95,7 @@ function mount({root,bridge,T,reduced,exit}){
     stage.canvas.style.cursor=op==='orbit'?'grab':op==='move'?'move':'crosshair';
   }
   function tool(next){
-    if(!next)return op;
+    if(!next||state.practice)return op;
     if(next!=='orbit'&&next!=='hide'&&(state.gap||state.other||demoList||state.hidden.size||state.layer<SIZE-1||!state.show||state.glass)){
       clearEffects();refresh();
     }
@@ -348,5 +349,5 @@ function mount({root,bridge,T,reduced,exit}){
   });
   on(root.host.closest('dialog'),'cancel',e=>{e.preventDefault();if(!pop.hidden)close();else stage.unfold(exit);});
   choose(id,true);stage.unfold();
-  return ()=>{clearTimeout(toast);clearInterval(playing);abort.abort();stage.dispose();};
+  return ()=>{clearTimeout(toast);clearInterval(playing);abort.abort();stage.dispose();lab.replaceChildren();root.replaceChildren();};
 }
