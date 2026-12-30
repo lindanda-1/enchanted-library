@@ -38,3 +38,26 @@ math/input.js、paper.js、stage.js、app.js、layout.js、lab.css、activities.
 index.html 更新至拾光书桌 V4.3.1。math/stage.js、paper.js、app.js、lab.css、activities.js 调整，新增 math/test_book.py。正交观察在同一 eye 上过渡，以投影矩阵逆变换拾取。选择后放大，视线随选中块移动。纸上保留教学模型的清晰边缘，窗景沿用 windowView 分层虚化，并未给摄影静物补全体积或做逐像素镜头光圈模拟。模型表面增加细粒纹理，对照组各有支座。竖屏缩短控件间距，横屏保留可滚动工具。
 
 浏览器实测 1280×800 原始书页、正面、左面、上面、经典练习，旋转与位移后验证父子矩阵，三个方向各自沿深度的两点屏幕偏差 < 0.001 CSS 像素。经典练习五个位置均点击，找到三种正确摆法，返回原六块。连续切换 844×390、360×640、390×844 后退出，锚点移除，课本恢复单页。初次 SwiftShader 与其他回归同时运行极慢，增加慢帧时临时降低 WebGL 像素比，停止后恢复原档，SVG 三视图不降采样。
+
+## 07 · 回归和交付
+
+从 reader/v4 运行，PRIVATE_BUILD 表示用原 build.py 构建的个人预览目录。脚本使用 Python Playwright 和本地 Chromium。截图与包含教材的部署包只在私人位置保存。
+
+```sh
+node math/test.cjs
+python3 test_math.py "$PRIVATE_BUILD" --capture "$PRIVATE_PROOF/verified"
+python3 math/test_book.py "$PRIVATE_BUILD" "$PRIVATE_PROOF/book"
+python3 math/bench.py "$PRIVATE_BUILD"
+python3 math/lifecycle.py "$PRIVATE_BUILD"
+python3 test_web.py "$PRIVATE_BUILD" --personal --capture "$PRIVATE_PROOF/reg"
+node test_ice_camera.js
+(cd ../.. && python3 tools/build.py --check)
+```
+
+- A，抽书、封面、翻页、进入和收回通过。数学快捷入口 #math 和原书入口共用相同流程。恢复原有阅读张数，保留原数据键。
+- B，实拍升起、接影、书外搭建、桌上绿色供给块、三向观察与收回。三维模型共用深度，标准方向由同一相机正交投影。摄影背景中静物没有全视角遮挡，焦外效果限于景别分层。虚实融合仍需用户视觉验收。
+- C，最终私有构建 1280×800、390×844 两套 Chromium 回归均通过。五实验、桌上取块、仓库拖放、自由旋转、缩放、移动、删除、撤销恢复、复制、投影格定位、双模型比较、三图还原、隐藏与剖切、教师示范、存取、三次重入均覆盖。投影和题目测试见阶段 05。
+- D，集成回归在桌面和手机模拟中跑过三书循环、科学六课进出、视频解码、语文《村晚》及原页翻页、书签。核对构建内 71 张个人教材原页与四段科学视频。另通过冰课镜头测试、原学习版构建一致性检查。最后的慢帧调节之后另跑了数学与跨尺寸专项，未逐课重测全部语文互动。
+- 1100×730 Chromium SwiftShader 软件渲染，优化后单独测 40 帧键盘旋转，6 块约 9 次/秒，216 块约 12 次/秒。满载删除和撤销通过。两次测试的并发负载不同，不能计算加速倍数。未达到 60/30 目标，不代表硬件帧率。
+- bench.py 用自动化定位页面元素时，18 次退出后观察到 DOM 节点数从 1142 增至 13655。为排除自动化持有元素的影响，新增 lifecycle.py 在页内触发 216 块满载进出并验证弱引用。第 1、9、18 次强制回收后，均为 1 文档、398 节点、43 监听器、0 个残留操作区，JS 堆 3.63、4.19、4.28 MiB。对照未复现节点累积，长期内存稳定性仍待实机验证。
+- 站点版本 1 仅拥有者可访问，部署成功。托管预览中继 4173 超时，线上浏览器未复验。未实测 iPhone Safari 与安卓。公开源码不含教材或私人截图。原 test/v4.3.0 保留，未更新 main。
