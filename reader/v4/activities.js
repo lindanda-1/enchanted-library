@@ -12,10 +12,10 @@ function updateActivity() {
     }
   }
   const poem=poemFor(book,pages);
-  const hasLesson=poem||(book.key==='sx'&&(book.sample?number>1:pages.includes(8)));
+  const hasLesson=poem||(book.key==='sx'&&(book.sample?number>1:pages.some(p=>p>=8&&p<=10)));
   if(!book.pdf&&!book.lessons && hasLesson){
     label=poem?(poem.label+(verseComplete(poem)?' · 已研读':'')):'搭积木';
-    action=poem?openPoem:openBlocks;
+    action=poem?openPoem:openMath;
     if(book.sample)$('title').textContent=book.subject+' · 互动课';
   }
   activity.hidden=!label;
@@ -93,4 +93,33 @@ async function openLab(index,left) {
   }catch(err){
     console.error(err);returnFromLab();message('无法加载实验，请检查网络与 WebGL');
   }finally{clearTimeout(waiting);}
+}
+
+let loadingMath;
+function loadMath(){
+  if(window.Math3D)return Promise.resolve();
+  return loadingMath??=new Promise((resolve,reject)=>{
+    const file=document.createElement('script');file.src='math3d.js';
+    file.onload=resolve;file.onerror=()=>{loadingMath=null;file.remove();reject(Error('Math3D'));};
+    document.head.append(file);
+  });
+}
+async function openMath(){
+  if(workshop.open||busy||!book||book.key!=='sx'||book.pdf)return;
+  if(!renderer){message('积木实验需要 WebGL');return;}
+  const current=book;
+  try{
+    await loadMath();
+    if(current!==book||workshop.open||busy||drag)return;
+    const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
+    root.innerHTML='<style>'+window.Math3D.css+'</style>'+window.Math3D.layout();
+    workshop.replaceChildren(host);workshop.showModal();
+    disposeActivity=window.Math3D.mount({root,T:THREE,reduced:reduced.matches,exit:leaveActivity,
+      classic(){
+        disposeActivity?.();disposeActivity=null;
+        openBlocks();
+      }});
+  }catch(error){
+    console.error(error);leaveActivity();message('数学实验室打开失败，请稍后重试。');
+  }
 }

@@ -97,7 +97,9 @@ async function choose(b,resume=1) {
 async function openCover() {
   if(busy||!book||pages.length)return;
   const b=book, title=b.pdf?2:b.pages.includes(3)?3:2;
-  const n=resumePage>1?resumePage:title, first=spread(b,title);
+  const lab=b.key==='sx'&&!b.pdf&&resumePage===1;
+  if(lab)loadMath().catch(()=>{});
+  const n=lab&&!b.sample&&b.pages.includes(8)?8:resumePage>1?resumePage:title, first=spread(b,title);
   busy=true;mode('moving');
   try{
     document.body.classList.add('focused');
@@ -108,6 +110,7 @@ async function openCover() {
     await animate(840,t=>drawRead(b,[1],first,smooth(t)));
     if(!first.includes(n))await flip(first,spread(b,n),.56);
     finish(n);
+    if(lab)openMath();
   }catch(err) {
     console.error(err);resetDesk();message('课本无法打开，请检查原页文件');
   }
@@ -193,7 +196,7 @@ $('number').onclick=()=>{
   content.querySelector('form').onsubmit=e=>{e.preventDefault();panel.close();jump(input.valueAsNumber);};
 };
 $('help').onclick=()=>{
-  openPanel('魔法藏书阁 · V4.2.14',
+  openPanel('魔法藏书阁 · V4.3.0',
   '<div class="quality">画质 <select id="quality" aria-label="画质"><option value="high">高清</option><option value="standard">标准</option><option value="fluid">流畅</option></select></div>'+
   '<p>点书堆取书，等书落稳后点封面打开。从「我的书签」取书可继续上次阅读。</p>'+
   '<p>轻点左右书页或拖动书角翻页。点底部页码可以跳转。放大后可拖动原页。</p>'+
@@ -310,6 +313,15 @@ size();
 busy=true;
 localBooks.restore().then(()=>Promise.all(books.map(b=>prepare(b,[1])))).then(()=>{
   $('status').hidden=true;
+  if(location.hash==='#math'){
+    const volume=books.find(b=>b.key==='sx'&&!b.pdf);
+    if(volume){
+      book=volume;
+      const n=book.sample?3:book.pages.includes(8)?8:2;
+      document.body.classList.add('focused');
+      return prepare(book,spread(book,n)).then(()=>{finish(n);return openMath();});
+    }
+  }
   const lead=location.hash==='#unit';
   const entry=lead?unitChapters[0]:unitChapters.find(p=>'#'+p.id===location.hash);
   if(entry){

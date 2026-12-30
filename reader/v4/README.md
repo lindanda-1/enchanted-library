@@ -1,4 +1,4 @@
-# 拾光书桌 · 魔法藏书阁 V4.2.14
+# 拾光书桌 · 魔法藏书阁 V4.3.0
 
 本目录在独立仓库中复用之前的五下阅读器、三科书桌场景和 V3 的原始科学课。首页模板须先构建。无需改动 V3 的源码、媒体或发布分支。
 
@@ -317,3 +317,9 @@ python3 -B reader/v4/test_fields.py "$PRIVATE_BUILD" --long --capture "$PRIVATE_
 ```sh
 python3 -B reader/v4/test_plum.py "$PRIVATE_BUILD" --long --capture "$PRIVATE_PROOF"
 ```
+
+## V4.3.0 · Math3D Engine 1.0
+
+打开内置数学书进入《观察物体（三）》实验室，或使用 `#math` 直接进入。书签续读优先返回上次阅读位置，电子第 8–10 张可重新点「搭积木」。导入的 PDF 不自动绑定实验。原四块积木练习在「数学老师 → 经典练习」。
+
+网页只在选择数学活动后加载 math3d.js，离线版随单文件提供。每个实验独立记录当前摆法。「更多」有坐标搭建、整组复制、打开存档与数据统计。操作和七阶段验收情况见[数学模块记录](math/README.md)和[版本记录](../../docs/PROGRESS.md)。

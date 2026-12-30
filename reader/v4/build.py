@@ -129,6 +129,11 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
     worlds = ("'use strict';(()=>{\n"+read(HERE/'unit/world.js')+'\n'+read(HERE/'unit/scenes.js')+
               '\nwindow.createPaperWorld=createPaperWorld;})();').encode()
     extras = {'unit-world.js': worlds}
+    math = HERE / 'math'
+    lab_parts = ('model', 'projection', 'stage', 'input', 'lesson', 'layout', 'app')
+    engine = '\n'.join(read(math / (name + '.js')) for name in lab_parts)
+    extras['math3d.js'] = ("(()=>{'use strict';\n" + engine +
+        '\nwindow.Math3D={mount,layout,css:' + json.dumps(read(math / 'lab.css')) + '};})();').encode()
     for story in ('fields','ice','garden','moon','plum'):
         track = encode((HERE/'unit'/f'{story}.mp3').read_bytes())
         extras[f'unit-{story}.js'] = ('window.bookClips??={};window.bookClips["'+story+'"]="'+track+'";').encode()
