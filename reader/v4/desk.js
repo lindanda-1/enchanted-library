@@ -316,10 +316,8 @@ localBooks.restore().then(()=>Promise.all(books.map(b=>prepare(b,[1])))).then(()
   if(location.hash==='#math'){
     const volume=books.find(b=>b.key==='sx'&&!b.pdf);
     if(volume){
-      book=volume;
-      const n=book.sample?3:book.pages.includes(8)?8:2;
-      document.body.classList.add('focused');
-      return prepare(book,spread(book,n)).then(()=>{finish(n);return openMath();});
+      busy=false;
+      return choose(volume).then(openCover);
     }
   }
   const lead=location.hash==='#unit';
