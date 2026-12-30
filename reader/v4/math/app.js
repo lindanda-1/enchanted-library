@@ -1,4 +1,4 @@
-function mount({root,T,reduced,exit,classic}){
+function mount({root,bridge,T,reduced,exit,classic}){
   const $=selector=>root.querySelector(selector),all=selector=>[...root.querySelectorAll(selector)];
   const lab=$('.lab'),pop=$('#pop'),abort=new AbortController(),signal=abort.signal;
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal});
@@ -10,7 +10,7 @@ function mount({root,T,reduced,exit,classic}){
   let models=tasks.map(t=>new Blocks(t.list));
   let id=tasks[read('current')]?.id??0,task,blocks,report,projection=-1,op='orbit',angleId=0,hints=0,toast,playing,demoList;
   const state={grid:true,show:true,hidden:new Set(),mark:new Set(),axis:1,gap:0,cut:1,layer:SIZE-1,glass:false,selected:''};
-  const stage=makeStage(T,$('#space'),{rotated(){setAngle(-1);}},reduced);
+  const stage=makeStage(T,$('#space'),{rotated(){setAngle(-1);}},reduced,bridge);
   function say(text,duration=3200){
     clearTimeout(toast);const el=$('.notice');el.textContent=text;el.hidden=false;
     toast=setTimeout(()=>el.hidden=true,duration);

@@ -20,3 +20,7 @@
 ## 02 · 开书
 
 desk.js 让 #math 从 choose 进入 openCover。Chromium 实测抽书、封面、双页 8–9 与搭积木按钮，临时延迟数学脚本以独立观察翻页终态。此步尚未改变数学渲染。
+
+## 03 · 空间挂接
+
+activities.js / css、desk.js、math/app.js、stage.js、lab.css 传入原 stage、renderer、reading、eye 和 windowView。手势层不生成 WebGL 上下文。按叶片顶点确定积木基准高，所有拾取经反投影和逆世界矩阵。Chromium 1280×800、390×844 首次合成实拍 03-anchor 与 03-phone。仍待补齐桌边支撑、接影、过渡和功能复测。

@@ -35,9 +35,14 @@ function leaveActivity(){
 }
 workshop.onclose=()=>{
 
+  const wasMath=!!activeMath;
   if(disposeActivity)disposeActivity();
   disposeActivity=null;
   workshop.replaceChildren();
+  if(wasMath&&spread(book,focus).length!==pages.length){
+    const current=book;
+    prepare(book,spread(book,focus)).then(()=>{if(book===current&&!busy&&!activeMath)finish(focus);}).catch(()=>message('书页加载失败'));
+  }
   redraw();
 };
 const scienceLayer=$('scienceLayer'),liftedInk=new Map();
@@ -95,7 +100,24 @@ async function openLab(index,left) {
   }finally{clearTimeout(waiting);}
 }
 
-let loadingMath;
+let loadingMath,activeMath;
+function mathBook(){
+  const restore=()=>{
+    activeMath=null;
+    workshop.removeAttribute('data-math');
+    document.body.classList.remove('math-open');
+    windowView.reset();
+    eye.up.set(0,1,0);
+  };
+  // Never redraw a leaf under a moving finger. Resample the same spread
+  // during rotation; resolve single/double page layout after returning.
+  const bridge={scene:stage,camera:eye,gl:renderer,reading,leaves,sun,windowView,restore,
+    resize(){windowView.invalidate();drawRead(book,pages);bridge.invalidate?.();}};
+  document.body.classList.add('math-open');
+  workshop.dataset.math='';
+  activeMath=bridge;
+  return bridge;
+}
 function loadMath(){
   if(window.Math3D)return Promise.resolve();
   return loadingMath??=new Promise((resolve,reject)=>{
@@ -109,17 +131,19 @@ async function openMath(){
   if(!renderer){message('积木实验需要 WebGL');return;}
   const current=book;
   try{
-    await loadMath();
-    if(current!==book||workshop.open||busy||drag)return;
+    const before=pages;
+    await Promise.all([loadMath(),windowView.prepare()]);
+    if(current!==book||before!==pages||workshop.open||busy||drag)return;
     const host=document.createElement('div'),root=host.attachShadow({mode:'open'});
     root.innerHTML='<style>'+window.Math3D.css+'</style>'+window.Math3D.layout();
+    const bridge=mathBook();
     workshop.replaceChildren(host);workshop.showModal();
-    disposeActivity=window.Math3D.mount({root,T:THREE,reduced:reduced.matches,exit:leaveActivity,
+    disposeActivity=window.Math3D.mount({root,bridge,T:THREE,reduced:reduced.matches,exit:leaveActivity,
       classic(){
         disposeActivity?.();disposeActivity=null;
         openBlocks();
       }});
   }catch(error){
-    console.error(error);leaveActivity();message('数学实验室打开失败，请稍后重试。');
+    activeMath?.restore();console.error(error);leaveActivity();message('数学实验室打开失败，请稍后重试。');
   }
 }

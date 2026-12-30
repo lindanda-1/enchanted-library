@@ -94,3 +94,6 @@
 #windowView i{position:absolute;display:block;background:#fff6ce;border-radius:50%;box-shadow:0 0 8px 2px #ffe595aa;animation:windowDrift linear infinite;opacity:0}
 @keyframes windowDrift{0%{opacity:0;transform:translate(-1vw,6vh)}36%{opacity:.76}67%{opacity:.22}100%{opacity:0;transform:translate(2vw,-8vh)}}
 @media(prefers-reduced-motion:reduce){#windowView i{animation:none}}
+/* Native focus trapping only. The book and experiment share #scene. */
+#workshop[data-math],#workshop[data-math]::backdrop{background:transparent;box-shadow:none;overflow:hidden}
+.math-open #stage>header,.math-open #stage>nav{visibility:hidden}

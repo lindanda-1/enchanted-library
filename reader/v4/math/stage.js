@@ -1,15 +1,22 @@
-function makeStage(T,host,api,reduced){
-  const {sin,cos,PI}=Math, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,4,-4,.1,90);
-  const gl=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false});
-  const canvas=gl.domElement;
+function makeStage(T,host,api,reduced,bridge){
+  const {sin,cos,PI}=Math,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const {scene,camera,gl,reading,leaves,sun,windowView}=bridge;
+  const canvas=host;
   canvas.tabIndex=0;canvas.setAttribute('aria-label','三维实验台。方向键旋转，按加减键缩放。');
-  host.append(canvas);
-  gl.setPixelRatio(Math.min(devicePixelRatio,1.8));
   const V=(...p)=>new T.Vector3(...p),ray=new T.Raycaster(),floor=new T.Plane(V(0,1,0),0);
-  const light=new T.DirectionalLight(0xfff9ef,2.26);
-  light.position.set(-4,8,5);
-  scene.add(light,new T.HemisphereLight(0xf6fcff,0xc7dbff,1.64));
+  const anchor=new T.Group(),unit=.207;
+  anchor.name='Math3D.BookAnchor';
+  anchor.scale.setScalar(unit);
+  reading.add(anchor);
+  function register(){
+    // The reading system reuses these buffers for single and double spreads.
+    const pos=leaves[1].obj.geometry.attributes.position;
+    let top=0;
+    for(let i=0;i<pos.count;i++)top=Math.max(top,pos.getY(i));
+    anchor.position.set(.61,top+.002,.075);
+    anchor.updateWorldMatrix(true,true);
+  }
+  register();
   const pool=[],own=o=>(pool.push(o),o);
   // Rounded edge support loops, shared by every instance, flat contact faces.
   const geometry=own(new T.BoxGeometry(1,1,1,6,6,6));
@@ -49,8 +56,7 @@ function makeStage(T,host,api,reduced){
   const ghost=new T.Mesh(geometry,preview);ghost.visible=false;
   const frame=new T.LineSegments(own(new T.EdgesGeometry(own(new T.BoxGeometry(1.03,1.03,1.03)))),
     own(new T.LineBasicMaterial({color:0x12438d})));frame.visible=false;
-  scene.add(ghost,frame);
-  const root=new T.Group();scene.add(root);
+  const root=new T.Group();root.name='Math3D.Blocks';anchor.add(root,ghost,frame);
   const solid=own(new T.InstancedMesh(geometry,own(new T.MeshStandardMaterial({roughness:.34,metalness:.05})),SIZE**3*2));
   const polished=solid.material;
   const glass=own(new T.InstancedMesh(geometry,shade,SIZE**3*2));
@@ -86,15 +92,36 @@ function makeStage(T,host,api,reduced){
   }
   let width=1,height=1,yaw=.64,pitch=.52,zoom=1,panX=0,panY=0,span=6,animation=0,raf=0,stopped=false;
   let state,points=[],target=V(0,.8,0),side=null,pose='iso';
+  let opening=1;
   function updateCamera(){
     if(!width||!height)return;
-    const ratio=width/height,half=Math.max(span*.5,(side?7.7:span*.745)/ratio)/zoom;
-    Object.assign(camera,{left:-half*ratio-panX*half,right:half*ratio-panX*half,
-      top:half-panY*half,bottom:-half-panY*half});
+    const portrait=width<=height,short=height<570;
+    const centerY=portrait?.427:short?.48:.47;
+    const ratio=width/height,flat=pose!=='iso'&&pose!=='orbit';
+    const half=Math.max(span*(portrait?.8:short?.94:.87),(side?7.9:flat?3.65:portrait?4.2:6.8)/ratio)*unit/zoom;
+    const aim=anchor.localToWorld(V(side||flat||portrait?0:-.72,pose==='top'?0:target.y,0));
+    const direction=V(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
+    const up=V(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch));
+    const turn=reading.getWorldQuaternion(new T.Quaternion());
+    direction.applyQuaternion(turn);up.applyQuaternion(turn);
+    windowView.frame(opening,0,.45,{defer:true,offset:.61,y:centerY});
+    const r=4.35;
+    const pos=aim.clone().addScaledVector(direction,r);
+    camera.position.lerp(pos,opening);
+    camera.up.set(0,1,0).lerp(up,opening).normalize();
+    camera.lookAt(V().lerp(aim,opening));
+    camera.fov+=(360/PI*Math.atan(half/r)-camera.fov)*opening;
+    camera.aspect=ratio;
     camera.updateProjectionMatrix();
-    camera.position.copy(target).add(V(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(30));
-    camera.up.set(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch));
-    camera.lookAt(target);camera.updateMatrixWorld();
+    const m=camera.projectionMatrix;
+    if(flat&&opening===1){
+      m.makeOrthographic(-half*ratio,half*ratio,half,-half,camera.near,camera.far);
+      m.elements[12]=panX/ratio;m.elements[13]=1-2*centerY+panY;
+    }else{
+      m.elements[8]=-panX/ratio*opening;
+      m.elements[9]=2*centerY-1-panY;
+    }
+    camera.projectionMatrixInverse.copy(m).invert();camera.updateMatrixWorld();
   }
   function draw(){
     raf=0;if(stopped||!width||!height)return;
@@ -102,7 +129,7 @@ function makeStage(T,host,api,reduced){
     gl.render(scene,camera);
     for(const [sel,x,z] of [['.m-front',0,3.71],['.m-left',-3.74,0]]){
       const label=host.querySelector(sel);if(!label)continue;
-      const pt=V(x,0,z).project(camera);
+      const pt=anchor.localToWorld(V(x,0,z)).project(camera);
       label.hidden=!state?.grid||side||pitch<.24||Math.abs(pt.x)>.9||Math.abs(pt.y)>.92||Math.cos(yaw-.64)<.3;
       label.style.left=(pt.x+1)*50+'%';label.style.top=(1-pt.y)*50+'%';
     }
@@ -132,8 +159,9 @@ function makeStage(T,host,api,reduced){
   function invalidate(){if(!raf&&!stopped)raf=requestAnimationFrame(draw);}
   function resize(){
     width=host.clientWidth;height=host.clientHeight;
-    if(width&&height){gl.setSize(width,height,false);invalidate();}
+    if(width&&height){register();invalidate();}
   }
+  bridge.invalidate=resize;
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   function sync(s){
     state=s;solid.count=glass.count=0;points=[];frame.visible=ghost.visible=false;
@@ -202,7 +230,10 @@ function makeStage(T,host,api,reduced){
     // Ray casting uses the latest transform, even between animation frames.
     if(raf)updateCamera();
     const box=canvas.getBoundingClientRect();
-    ray.setFromCamera({x:(e.clientX-box.left)*2/width-1,y:1-(e.clientY-box.top)*2/height},camera);
+    const x=(e.clientX-box.left)*2/width-1,y=1-(e.clientY-box.top)*2/height;
+    const origin=V(x,y,-1).unproject(camera);
+    ray.set(origin,V(x,y,1).unproject(camera).sub(origin).normalize());
+    anchor.updateWorldMatrix(true,true);
     const hits=ray.intersectObjects([solid,glass],false);
     for(const h of hits){
       const cell=points.find(v=>v.m===h.object&&v.i===h.instanceId);
@@ -213,6 +244,7 @@ function makeStage(T,host,api,reduced){
       const q=p.slice();q[axis]+=Math.sign(n[axis]);
       return {p,q};
     }
+    ray.ray.applyMatrix4(anchor.matrixWorld.clone().invert());
     const pt=ray.ray.intersectPlane(floor,V());
     if(pt&&pitch>.01)return {q:[Math.floor(pt.x+3),0,Math.floor(pt.z+3)]};
     return {};
@@ -226,5 +258,5 @@ function makeStage(T,host,api,reduced){
   const scale=r=>{zoom=clamp(zoom*r,.48,3.5);invalidate();};
   const pan=(dx,dy)=>{panX=clamp(panX+2*dx/height,-width/height,width/height);panY=clamp(panY-2*dy/height,-1,1);invalidate();};
   return {sync,view,hit,previewCell,rotate,pan,scale,canvas,
-    dispose(){stopped=true;cancel();cancelAnimationFrame(raf);observer.disconnect();pool.forEach(o=>o.dispose());gl.dispose();gl.forceContextLoss();canvas.remove();}};
+    dispose(){stopped=true;cancel();cancelAnimationFrame(raf);observer.disconnect();pool.forEach(o=>o.dispose());reading.remove(anchor);bridge.restore();}};
 }

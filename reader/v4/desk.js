@@ -299,6 +299,7 @@ addEventListener('keydown',e=>{
 addEventListener('resize',async()=>{
   size();
   if(activePoem){activePoem.resize();return;}
+  if(activeMath){activeMath.resize();return;}
   if(scienceActive){windowView.invalidate();drawRead(book,pages);scienceLab?.resize();return;}
   if(busy)return;
   press=null;drag=null;
