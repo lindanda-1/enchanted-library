@@ -242,7 +242,7 @@ function mount({root,bridge,T,reduced,exit,classic}){
       return;
     }
     switch(cmd){
-      case 'exit':exit();break;
+      case 'exit':stage.unfold(exit);break;
       case 'classic':classic();break;
       case 'close':close();break;
       case 'collapse':lab.classList.toggle('collapsed');break;
@@ -329,7 +329,7 @@ function mount({root,bridge,T,reduced,exit,classic}){
     if(['1','2','3','4'].includes(k))look(Number(k)-1);
     if(['+','=','-'].includes(k))stage.scale(k==='-'?.86:1.16);
   });
-  on(root.host.closest('dialog'),'cancel',e=>{if(!pop.hidden){e.preventDefault();close();}});
-  choose(id,true);stage.canvas.focus({preventScroll:true});
+  on(root.host.closest('dialog'),'cancel',e=>{e.preventDefault();if(!pop.hidden)close();else stage.unfold(exit);});
+  choose(id,true);stage.unfold();
   return ()=>{clearTimeout(toast);clearInterval(playing);abort.abort();stage.dispose();};
 }

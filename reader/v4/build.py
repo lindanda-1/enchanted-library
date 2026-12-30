@@ -130,7 +130,7 @@ def build(source, output, partial, web=False, prints=None, showcase=False, perso
               '\nwindow.createPaperWorld=createPaperWorld;})();').encode()
     extras = {'unit-world.js': worlds}
     math = HERE / 'math'
-    lab_parts = ('model', 'projection', 'stage', 'input', 'lesson', 'layout', 'app')
+    lab_parts = ('model', 'projection', 'paper', 'stage', 'input', 'lesson', 'layout', 'app')
     engine = '\n'.join(read(math / (name + '.js')) for name in lab_parts)
     extras['math3d.js'] = ("(()=>{'use strict';\n" + engine +
         '\nwindow.Math3D={mount,layout,css:' + json.dumps(read(math / 'lab.css')) + '};})();').encode()

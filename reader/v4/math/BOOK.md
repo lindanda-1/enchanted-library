@@ -24,3 +24,7 @@ desk.js 让 #math 从 choose 进入 openCover。Chromium 实测抽书、封面�
 ## 03 · 空间挂接
 
 activities.js / css、desk.js、math/app.js、stage.js、lab.css 传入原 stage、renderer、reading、eye 和 windowView。手势层不生成 WebGL 上下文。按叶片顶点确定积木基准高，所有拾取经反投影和逆世界矩阵。Chromium 1280×800、390×844 首次合成实拍 03-anchor 与 03-phone。仍待补齐桌边支撑、接影、过渡和功能复测。
+
+## 04 · 从纸面展开
+
+build.py、activities.js、math/app.js、stage.js、新增 paper.js。沿原镜头展开，积木分批升起，网格与带支脚的边框随后展开。借用原方向光，曲面接影使用原叶片顶点缓冲，桌面用深度面和透明阴影材质。Chromium 通过 Playwright 时钟推进实际帧，04-rise5/8/11/14/20；5 个时点 gl.domElement.id 为 scene、父节点为 reading，1024 阴影图已生成。退出恢复 8–9 并释放节点、还原阴影开关。桌边备用块竖屏有裁切，待调整。

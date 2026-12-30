@@ -46,21 +46,23 @@ function makeStage(T,host,api,reduced,bridge){
       shellGeo.setAttribute(name,attr.setUsage(T.DynamicDrawUsage));
     }
     const shell=new T.Mesh(shellGeo,own(new T.MeshLambertMaterial({map:texture,vertexColors:true})));
+    shell.castShadow=shell.receiveShadow=true;
     shell.frustumCulled=false;root.add(shell);
     dense={box,surface,shell};
     return dense;
   }
-  const colors=[0x408ffa,0xffae39,0x18b9a1].map(c=>new T.Color(c));
+  const colors=[0x3c99da,0xffb33c,0x19b8a0].map(c=>new T.Color(c));
   const shade=own(new T.MeshStandardMaterial({color:0x7ca6d9,transparent:true,opacity:.16,depthWrite:false}));
   const preview=own(new T.MeshBasicMaterial({color:0x13ba93,transparent:true,opacity:.58,depthWrite:false}));
   const ghost=new T.Mesh(geometry,preview);ghost.visible=false;
   const frame=new T.LineSegments(own(new T.EdgesGeometry(own(new T.BoxGeometry(1.03,1.03,1.03)))),
-    own(new T.LineBasicMaterial({color:0x12438d})));frame.visible=false;
+    own(new T.LineBasicMaterial({color:0x1d3846})));frame.visible=false;
   const root=new T.Group();root.name='Math3D.Blocks';anchor.add(root,ghost,frame);
   const solid=own(new T.InstancedMesh(geometry,own(new T.MeshStandardMaterial({roughness:.34,metalness:.05})),SIZE**3*2));
   const polished=solid.material;
   const glass=own(new T.InstancedMesh(geometry,shade,SIZE**3*2));
-  const matrix=new T.Matrix4();
+  const matrix=new T.Matrix4(),extension=paperExtension(T,bridge,anchor,geometry,own);
+  solid.castShadow=solid.receiveShadow=true;
   for(const m of [solid,glass]){m.frustumCulled=false;m.count=0;root.add(m);}
   // Project the soft contact marks on the same unit grid used for ray casting.
   const tex=document.createElement('canvas');tex.width=tex.height=1024;
@@ -75,10 +77,10 @@ function makeStage(T,host,api,reduced,bridge){
     lastGround=signature;
     const g=ctx;g.setTransform(128,0,0,128,512,512);g.clearRect(-4,-4,8,8);
     if(grid){
-      g.fillStyle='#ffffffa8';g.fillRect(-3,-3,6,6);g.strokeStyle='#adc4dd';g.lineWidth=.011;
+      g.fillStyle='#effaf4ab';g.fillRect(-3,-3,6,6);g.strokeStyle='#64988c';g.lineWidth=.011;
       for(let j=-3;j<=3;j++){
         g.beginPath();g.moveTo(j,-3);g.lineTo(j,3);g.moveTo(-3,j);g.lineTo(3,j);g.stroke();
-        for(let k=-3;k<=3;k++){g.fillStyle='#89a9c7';g.beginPath();g.arc(j,k,.024,0,PI*2);g.fill();}
+        for(let k=-3;k<=3;k++){g.fillStyle='#467568';g.beginPath();g.arc(j,k,.024,0,PI*2);g.fill();}
       }
       for(const [angle,col] of [[0,'#3178e1'],[Math.PI/2,'#13a18d']]){
         g.save();g.rotate(angle);g.fillStyle=col;g.beginPath();g.moveTo(-.15,3.37);g.lineTo(0,3.1);g.lineTo(.15,3.37);g.fill();g.restore();
@@ -92,7 +94,29 @@ function makeStage(T,host,api,reduced,bridge){
   }
   let width=1,height=1,yaw=.64,pitch=.52,zoom=1,panX=0,panY=0,span=6,animation=0,raf=0,stopped=false;
   let state,points=[],target=V(0,.8,0),side=null,pose='iso';
-  let opening=1;
+  const ease=v=>clamp(v)**2*(3-2*clamp(v));
+  let opening=reduced?1:0,progress=opening,liftFrame=0,closing=false;
+  function unfold(close){
+    if(closing)return;
+    closing=!!close;
+    cancelAnimationFrame(liftFrame);
+    const start=performance.now(),first=progress,end=close?0:1,duration=close?580:1510;
+    const lab=host.closest('.lab');
+    function tick(now){
+      if(stopped)return;
+      const t=reduced?1:clamp((now-start)/duration);
+      progress=first+(end-first)*t;
+      opening=ease(progress/.82);
+      lab.style.opacity=ease((progress-.63)/.37);
+      lab.inert=t<1||!!close;
+      lab.dataset.phase=t<1?(close?'return':'growing'):'ready';
+      sync(state);
+      if(t<1)liftFrame=requestAnimationFrame(tick);
+      else if(close)close();
+      else canvas.focus({preventScroll:true});
+    }
+    tick(start);
+  }
   function updateCamera(){
     if(!width||!height)return;
     const portrait=width<=height,short=height<570;
@@ -104,8 +128,10 @@ function makeStage(T,host,api,reduced,bridge){
     const up=V(-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch));
     const turn=reading.getWorldQuaternion(new T.Quaternion());
     direction.applyQuaternion(turn);up.applyQuaternion(turn);
+    camera.up.set(0,1,0);
     windowView.frame(opening,0,.45,{defer:true,offset:.61,y:centerY});
-    const r=4.35;
+    if(opening<1)bridge.readView();
+    const r=4.35,oldShift=camera.projectionMatrix.elements[9];
     const pos=aim.clone().addScaledVector(direction,r);
     camera.position.lerp(pos,opening);
     camera.up.set(0,1,0).lerp(up,opening).normalize();
@@ -119,7 +145,7 @@ function makeStage(T,host,api,reduced,bridge){
       m.elements[12]=panX/ratio;m.elements[13]=1-2*centerY+panY;
     }else{
       m.elements[8]=-panX/ratio*opening;
-      m.elements[9]=2*centerY-1-panY;
+      m.elements[9]=oldShift*(1-opening)+(2*centerY-1-panY)*opening;
     }
     camera.projectionMatrixInverse.copy(m).invert();camera.updateMatrixWorld();
   }
@@ -170,12 +196,15 @@ function makeStage(T,host,api,reduced,bridge){
     span=Math.max(6.2,d[1]+2.5,Math.max(d[0],d[2])*1.4)+s.gap*4;
     target.y=pose==='top'?0:Math.max(.64,d[1]*.42);
     const lod=s.list.length>36?lowDetail():null;
+    const extend=ease((progress-.62)/.38);
+    board.scale.setScalar(extend);board.material.opacity=extend;
+    extension.show(extend,s.show&&!side&&!s.gap&&pose!=='front'&&pose!=='left');
     solid.geometry=glass.geometry=lod?lod.box:geometry;
     solid.material=lod?lod.surface:polished;
     board.visible=!side&&s.show;
     if(board.visible)paintGround(s.list.filter(p=>!s.hidden.has(key(p))&&p[s.cut]<=s.layer),s.grid);
     function add(list,offset,other){
-      for(const p of list){
+      for(const [index,p] of list.entries()){
         const id=key(p);
         if(s.hidden.has(id)||p[s.cut]>s.layer)continue;
         const q=p.map((v,i)=>v+(i===1?.5:-2.5)+(s.axis===i?s.gap*(v-(i===1?0:2.5)):0));
@@ -187,7 +216,9 @@ function makeStage(T,host,api,reduced,bridge){
           const shadeId=mark?1:other?2:p[1]&&!s.mark.size?1:0;
           m.setColorAt(m.count,colors[shadeId]);
         }
-        m.setMatrixAt(m.count++,matrix.makeTranslation(...center.toArray()));
+        const rise=ease((progress-.08-.34*index/Math.max(1,list.length-1)-.048*p[1])/.31);
+        const h=progress===1?center.y:(center.y-.5)*rise+.5*rise-.03*(1-rise);
+        m.setMatrixAt(m.count++,matrix.makeScale(.85+.15*rise,Math.max(.0001,rise),.85+.15*rise).setPosition(center.x,h,center.z));
         if(!other){
           points.push({m,i:m.count-1,p,center});
           if(id===s.selected){frame.position.copy(center);frame.visible=true;}
@@ -195,7 +226,7 @@ function makeStage(T,host,api,reduced,bridge){
       }
     }
     if(s.show){add(s.list,-away,false);if(side)add(side,away,true);}
-    solid.visible=!(lod&&!s.gap&&!s.glass&&!side&&s.show);
+    solid.visible=!(progress===1&&lod&&!s.gap&&!s.glass&&!side&&s.show);
     if(dense){
       dense.shell.visible=!solid.visible;
       if(dense.shell.visible)updateShell();
@@ -209,7 +240,7 @@ function makeStage(T,host,api,reduced,bridge){
 
   function cancel(){cancelAnimationFrame(animation);}
   function moved(){
-    if(side)sync(state);
+    if(side||progress===1)sync(state);
     invalidate();
   }
   function view(id,instant=false){
@@ -257,6 +288,6 @@ function makeStage(T,host,api,reduced,bridge){
   const rotate=(dx,dy)=>{cancel();pose='orbit';yaw+=dx;pitch=clamp(pitch+dy,0,PI/2);moved();api.rotated();};
   const scale=r=>{zoom=clamp(zoom*r,.48,3.5);invalidate();};
   const pan=(dx,dy)=>{panX=clamp(panX+2*dx/height,-width/height,width/height);panY=clamp(panY-2*dy/height,-1,1);invalidate();};
-  return {sync,view,hit,previewCell,rotate,pan,scale,canvas,
-    dispose(){stopped=true;cancel();cancelAnimationFrame(raf);observer.disconnect();pool.forEach(o=>o.dispose());reading.remove(anchor);bridge.restore();}};
+  return {unfold,sync,view,hit,previewCell,rotate,pan,scale,canvas,
+    dispose(){stopped=true;cancel();cancelAnimationFrame(raf);observer.disconnect();cancelAnimationFrame(liftFrame);extension.dispose();pool.forEach(o=>o.dispose());reading.remove(anchor);bridge.restore();}};
 }

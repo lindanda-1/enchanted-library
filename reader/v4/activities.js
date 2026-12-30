@@ -111,7 +111,7 @@ function mathBook(){
   };
   // Never redraw a leaf under a moving finger. Resample the same spread
   // during rotation; resolve single/double page layout after returning.
-  const bridge={scene:stage,camera:eye,gl:renderer,reading,leaves,sun,windowView,restore,
+  const bridge={scene:stage,camera:eye,gl:renderer,reading,leaves,sun,windowView,restore,readView:()=>camera(1),
     resize(){windowView.invalidate();drawRead(book,pages);bridge.invalidate?.();}};
   document.body.classList.add('math-open');
   workshop.dataset.math='';
