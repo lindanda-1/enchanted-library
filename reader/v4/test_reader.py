@@ -139,7 +139,11 @@ def exercise(chromium, url, mobile, books, capture, fallback=False):
             page.mouse.click(x, y)
         open_placed()
         expect(page.locator('#title')).to_contain_text(b['subject'])
-        shows(3 if mobile else '2–3')
+        if yw:
+            shows(3 if mobile else '2–3')
+        else:
+            page.click('[data-do=exit]')
+            shows(8 if mobile else '8–9')
         page.click('#contents')
         page.get_by_text('原书目录', exact=False).first.click()
         shows((5 if yw else 6) if mobile else ('4–5' if yw else '6–7'))
@@ -165,6 +169,8 @@ def exercise(chromium, url, mobile, books, capture, fallback=False):
             expect(page.locator('#answer')).to_contain_text('四句')
             shot('poem')
         else:
+            page.click('[data-do=coach]:visible')
+            page.click('[data-do=classic]')
             for i in range(3):
                 page.locator('#positions button').nth(i).click()
             expect(page.locator('#found')).to_contain_text('3 / 3')
