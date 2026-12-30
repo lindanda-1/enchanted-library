@@ -10,3 +10,7 @@
 - 沿用 workshop 模态容器及退出清理，课本继续保留在底层。新数学层使用独立正交相机、共享几何体、指针事件、按需绘制。打开内置数学书即进入实验，续读书签与外部 PDF 保留原阅读行为。数学入口独立加载，离线由 build.py 内嵌。个人版只进私有测试，源码与教材分开。
 - 使用 AI-Skills-Lab fcdcbb9 的 Creative Director 和项目 tools/creative.py。技能索引还包含 papercraft、blender-claymation、handmade-stage-film、photo-to-ink-painting-skill、claude-drawing、hand-drawn、ink-wash-flat-poster 和 make-the-film。路由因简报中有“影片”推荐 make-the-film，语义复核排除预制影片及开场纸艺。库中未见专门的数学、UI 或投影校验技能。采用项目 Three.js、本地程序建模、Node 与 Playwright，未调用收费服务。
 - 风险是左右镜像、投影平移误判、拆解改变实际坐标、模态框抢书页手势和 WebGL 上下文泄漏。用实际相机与独立计算交叉核对，分开显示状态和占用坐标，退出释放资源。
+
+## 阶段二 · 搭建
+
+model.js 使用整数坐标和不可变快照，限制为 6 × 6 × 6，拒绝越界、重叠及悬空。stage.js 共用圆角几何体与实例化网格，正交相机围绕模型旋转。input.js 通过射线与可见表面、底板求交。Node 模型测试通过，Chromium 试台拖动后从六块增加到七块，顶面落点 (2,2,3)。手机和多指在整合后验证。

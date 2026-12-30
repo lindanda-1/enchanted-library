@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const run=names=>Function(names.map(f=>fs.readFileSync(__dirname+'/'+f+'.js','utf8')).join('\n')+'\nreturn {Blocks,validate,key,bounds,views:typeof views==="function"?views:null}')();
+const {Blocks,validate,key,bounds}=run(['model']);
+const a=new Blocks([[1,0,2]]);
+assert.ok(a.place([1,0,2]));assert.ok(a.place([2,1,3]));
+assert.ok(a.place([-1,0,1]));assert.equal(a.place([1,1,2]),'');
+assert.ok(a.place(null,[1,0,2]));assert.equal(a.list.length,2);
+assert.equal(a.copy(0,1),'');assert.equal(a.list.length,4);
+assert.ok(a.copy(0,-1));a.history(true);assert.equal(a.list.length,2);a.history(false);
+assert.deepEqual(bounds(a.list).span,[2,2,1]);a.commit([]);a.history(true);assert.equal(a.list.length,4);
+assert.ok(validate([[2.5,0,3]]));console.log('Voxel validation, support, copy, bounds, history OK');
